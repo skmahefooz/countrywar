@@ -588,7 +588,6 @@ body{background:#0e1013}.cw-logo{width:54px;height:54px;display:block;margin:0 a
   </div>
   <div class="mw">
     <div class="mcol c1">
-    <div class="pill"><span class="gdot"></span><span id="livN">1,247</span> warriors online</div>
     <div class="card">
       <div class="ch">⌨ Your Name</div>
       <input class="inp" id="nIn" placeholder="Enter your name…" maxlength="16" autocomplete="off" spellcheck="false">
@@ -1635,10 +1634,6 @@ function startGame(){
   $('powerBar').style.display='flex';
   G.mines=[];G.mapPowers=[];
   for(let i=0;i<5;i++)gT(()=>{if(G)spawnMapPower();},i*600+800);
-  // Fake server messages every 25-40s
-  gI(()=>{if(G?.running)fakeServerMsg();},45000);
-  // Fake bot conversations every 45-70s
-  gI(()=>{if(G?.running&&!G.paused)fakeBotConversation();},80000);
   // Initial join messages
   gT(()=>{
     const ct=CTRY.find(c=>c.id===GS.cid)||CTRY[0];
@@ -1655,22 +1650,8 @@ function startGame(){
   // Random bot speech every 15-25s
   gI(()=>{if(G?.running&&!G.paused)randBotSpeech();},16000);
   // Random banter in chat every 20s
-  gI(()=>{if(G?.running&&!G.paused&&R()<.22){const b=pick(G.players.filter(p=>p.isBot&&p.alive));if(b)addChat('<img src="https://flagcdn.com/w20/'+b.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(b.name)+'</span>: '+pick(CHAT_BANTER),'banter',b.ctry);}},20000);
-  // Fake join announcements
-  gT(fakeJoinLoop,10000);}
+  gI(()=>{if(G?.running&&!G.paused&&R()<.22){const b=pick(G.players.filter(p=>p.isBot&&p.alive));if(b)addChat('<img src="https://flagcdn.com/w20/'+b.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(b.name)+'</span>: '+pick(CHAT_BANTER),'banter',b.ctry);}},20000);}
 
-function fakeJoinLoop(){
-  if(!G?.running)return;
-  const ct=pick(CTRY),nm=pick(RAND_NAMES);
-  const msgs=[
-    `<img src="https://flagcdn.com/w20/${ct.id}.png" class="chat-flag"> <span class="cn">${nm}</span> joined the arena`,
-    `<img src="https://flagcdn.com/w20/${ct.id}.png" class="chat-flag"> <span class="cn">${nm}</span> connected`,
-    `🔴 <span class="cn">${nm}</span> disconnected`,
-    `⚡ <span class="cn">${nm}</span> is back from lag`,
-    `🚀 New challenger: <span class="cn">${nm}</span>`,
-  ];
-  addChat(pick(msgs),'server',ct.id);
-  gT(fakeJoinLoop,30000+R()*20000);}
 
 function isSafeSpawn(bx,by){
   const cx=~~(bx/CELL),cy=~~(by/CELL);
@@ -1696,7 +1677,7 @@ function spawnBot(nearMe){
     const tx=nearMe&&G.me?G.me.x+Math.cos(ang)*(300+R()*260):_cx+Math.cos(ang)*(.1+R()*.9)*_mr;
     const ty=nearMe&&G.me?G.me.y+Math.sin(ang)*(240+R()*110):_cy+Math.sin(ang)*(.1+R()*.9)*_mr;
     if(Math.hypot(tx-_cx,ty-_cy)<_mr&&isSafeSpawn(tx,ty)){bx=tx;by=ty;break;}}
-  const bot=new Player({id:'b'+G.pidx,name:getBotName(ct.id),ctry:ct.id,f:ct.f,color:ct.c,x:bx,y:by,isBot:true,diff,personality:pick(PERSONALITIES)});
+  const bot=new Player({id:'b'+G.pidx,name:getBotName(ct.id)+' [BOT]',ctry:ct.id,f:ct.f,color:ct.c,x:bx,y:by,isBot:true,diff,personality:pick(PERSONALITIES)});
   bot.idx=++G.pidx;G.players.push(bot);bot.spawn();}
 
 function respBot(bot){
@@ -2598,52 +2579,8 @@ function showStealAlert(txt){
   e.textContent=txt;e.style.display='block';
   clearTimeout(e._t);e._t=setTimeout(()=>{e.style.display='none';},2800);}
 
-function fakeTyping(botName,ctry,msg,delay){
-  setTimeout(()=>{
-    addChat('<img src="https://flagcdn.com/w20/'+ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(botName)+'</span> is typing…','typing',ctry);
-    setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(botName)+'</span>: '+msg,'banter',ctry),900+R()*700);
-  },delay||0);}
 
-function fakeBotConversation(){
-  if(!G?.running)return;
-  const bots=G.players.filter(p=>p.isBot&&p.alive);
-  if(bots.length<2)return;
-  const a=pick(bots),b=pick(bots.filter(x=>x!==a));
-  if(!b)return;
-  const convos=[
-    [a.name,'bro stole my land',b.name,'cry about it',a.name,"nah it's personal now"],
-    [a.name,'who do you think will win',b.name,'not you lmao',a.name,'disrespectful 💀'],
-    [a.name,'bro why are you following me',b.name,'free real estate',a.name,'GET OUT'],
-    [a.name,'this map is mine',b.name,'says who',a.name,'says me 😤'],
-  ];
-  const conv=pick(convos);
-  const botA=G.players.find(p=>p.name===conv[0]&&p.isBot)||a;
-  const botB=G.players.find(p=>p.name===conv[2]&&p.isBot)||b;
-  fakeTyping(botA.name,botA.ctry,conv[1],800);
-  fakeTyping(botB.name,botB.ctry,conv[3],2800);
-  fakeTyping(botA.name,botA.ctry,conv[5],5200);}
-
-function fakeServerMsg(){
-  if(!G?.running)return;
-  const bots=G.players.filter(p=>p.isBot&&p.alive);
-  if(!bots.length)return;
-  const b=pick(bots);
-  const msgs=[
-    ()=>`⚡ ${b.f} ${b.name} reached Rank #${~~(R()*3+1)}`,
-    ()=>`🌍 ${b.f} ${b.name} controls ${pctOf(b.terr).toFixed(1)}% of the map`,
-    ()=>`⚡ Server ping optimal`,
-    ()=>`👥 ${~~(_on)} warriors in arena`,
-    ()=>`🔥 ${b.f} ${b.name} is on a killing spree`,
-    ()=>`📡 Leaderboard updated`,
-    ()=>`⚠ ${b.f} ${b.name} disconnected… just kidding 😈`,
-    ()=>`🚀 New challenger: ${pick(RAND_NAMES)} joined`,
-  ];
-  addChat(pick(msgs)(),'server',null);}
-
-let _on=1247;
-setInterval(()=>{_on=clamp(_on+~~(R()*12)-5,900,2600);const e=$('livN');if(e)e.textContent=_on.toLocaleString();},3000);
-
-const RAND_NAMES=['rxhan','lunaqt','Hydra','VenomX','RaviOP','AkiraFPS','Ghostツ','Psycho','Shadow.exe','sleepyhead','CryBabyLOL','ProMax','999Ping','NekoRush','KarthikLive','noobslayer','Frostyy','ChaosOP','Error404','ALONE','Tensei','Wolfie','Rizuuu','YT_Ayaan','toxickid','WkeyPlayer','laggyboi','zShadow','UltraInstinct','ClutchGod','MrStealYoLand','landgrabber','finalboss','xXDestroyerXx','FearMe','TurboRush','bot.exe','fakepro','crackedkid','sweatyhands','AyaanYT','ShadowHunter','LunaFX','ColdSniper','TokyoRush','NOOB_MASTER','HydraX','Wolf.exe','Maximus','Ghost_exe','ProGamer99','EliteX','SavageKing','Ninja404','GigaChad','TrollFace99','VoidWalker','IronWolf','ChaosX','StarFox','MoonStar','BladeRunner','QuietStorm','SilentKill','DarkMatter','ZeroFear','HyperX','CrystalGG','NeonFox','PixelKnight','GhostRider','LegendX','ProdigyYT','SkillKing','ToxicGod','NotABot','RealPlayer','GigaChad2','tryharder','sweat.lord','Sweaty99','MindGap','revengemode','killfarmer','borderline','QuietElite','sneakyplay','RusherX','OverExtend','PanicMode','TerritoryKing','LandMaster','EasyClap','noHesitate','clutch.exe','brokenMouse','lag.lord','fakeping','WiFiWarrior','touchgrass','getcooked','fearlocked','laststand','2ez4me','dontchase','yougotowned','finalfarm','respectfully','uninstall.exe','actuallybot','btw200iq','chaserboy','greedygang','tunnelvision','revengehunter','crybaby.mp4','stoleUrland'];
+const RAND_NAMES=['rxhan','lunaqt','Hydra','VenomX','RaviOP','AkiraFPS','Ghostツ','Psycho','Shadow.exe','sleepyhead','CryBabyLOL','ProMax','999Ping','NekoRush','KarthikLive','noobslayer','Frostyy','ChaosOP','Error404','ALONE','Tensei','Wolfie','Rizuuu','YT_Ayaan','toxickid','WkeyPlayer','laggyboi','zShadow','UltraInstinct','ClutchGod','MrStealYoLand','landgrabber','finalboss','xXDestroyerXx','FearMe','TurboRush','bot.exe','fakepro','crackedkid','sweatyhands','AyaanYT','ShadowHunter','LunaFX','ColdSniper','TokyoRush','NOOB_MASTER','HydraX','Wolf.exe','Maximus','Ghost_exe','ProGamer99','EliteX','SavageKing','Ninja404','GigaChad','TrollFace99','VoidWalker','IronWolf','ChaosX','StarFox','MoonStar','BladeRunner','QuietStorm','SilentKill','DarkMatter','ZeroFear','HyperX','CrystalGG','NeonFox','PixelKnight','GhostRider','LegendX','ProdigyYT','SkillKing','ToxicGod','GigaChad2','tryharder','sweat.lord','Sweaty99','MindGap','revengemode','killfarmer','borderline','QuietElite','sneakyplay','RusherX','OverExtend','PanicMode','TerritoryKing','LandMaster','EasyClap','noHesitate','clutch.exe','brokenMouse','lag.lord','fakeping','WiFiWarrior','touchgrass','getcooked','fearlocked','laststand','2ez4me','dontchase','yougotowned','finalfarm','respectfully','uninstall.exe','actuallybot','btw200iq','chaserboy','greedygang','tunnelvision','revengehunter','crybaby.mp4','stoleUrland'];
 
 function runLoader(){
   const ft=$('ftrack'),ft2=$('ftrack2');
