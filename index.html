@@ -1741,8 +1741,10 @@ let _inputBound=false;
 function bindInput(){
   if(_inputBound)return;_inputBound=true;
   document.addEventListener('keydown',e=>{
-    if(e.target&&e.target.tagName==='INPUT')return;
+    if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
     if(G)G.keys[e.code]=true;
+    if(e.repeat)return;
     if(e.code==='KeyP')togglePause();
     if(e.code==='KeyQ'&&G?.me?.alive&&!G.spectating)usePower(0);
     if(e.code==='KeyE'&&G?.me?.alive&&!G.spectating)usePower(1);
@@ -1750,6 +1752,7 @@ function bindInput(){
     if(e.code==='KeyM')$('bMu').click();
     if(e.code==='Escape')togglePause();});
   document.addEventListener('keyup',e=>{if(G)G.keys[e.code]=false;});
+  window.addEventListener('blur',()=>{if(G)G.keys={};});
   $('gc').addEventListener('mousemove',e=>{
     if(!G?.me?.alive||!G.running||G.spectating)return;
     const s=G.cam.s,W=G.cv.width,H=G.cv.height;
@@ -2937,8 +2940,7 @@ const MP_PREFIX='mahefoozcw-';
 /* Paste your free hosted server here (e.g. 'wss://countrywar-xxxx.onrender.com') — used when the Advanced box is empty. Leave '' to use PeerJS. */
 const MP_DEFAULT_WS='';
 const MP_PEER_OPTS={debug:0,config:{iceServers:[
-  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
-  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]}};
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
 const MP_SHAPES=['hex','tri','sq','diamond','star','shield','arrow','circle'];
 const mpEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mpClone=o=>JSON.parse(JSON.stringify(o));
