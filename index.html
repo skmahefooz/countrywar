@@ -2877,7 +2877,7 @@ window.addEventListener('DOMContentLoaded',()=>{
           this.broadcast({
             t: 's', i: pid, x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10,
             dx: +m.dx || 0, dy: +m.dy || 0, e: m.e | 0, tl: m.tl | 0,
-            tp: Array.isArray(m.tp) ? m.tp.slice(0, 200) : [], sh: m.sh ? 1 : 0, bo: m.bo ? 1 : 0, fr: m.fr ? 1 : 0, sf: m.sf ? 1 : 0, a: 1
+            tp: Array.isArray(m.tp) ? m.tp.slice(0, 200) : [], t0: m.t0 | 0, sh: m.sh ? 1 : 0, bo: m.bo ? 1 : 0, fr: m.fr ? 1 : 0, sf: m.sf ? 1 : 0, a: 1
           }, pid); break;
         }
         case 'spawn': {
@@ -2935,9 +2935,9 @@ window.addEventListener('DOMContentLoaded',()=>{
 </script>
 <script>
 'use strict';
-/* ═══ ROOM-KEY MULTIPLAYER · fully online (PeerJS) — host browser runs RoomCore ═══ */
+/* ═══ ROOM-KEY MULTIPLAYER · Firebase RTDB primary (works across networks), PeerJS fallback — host browser runs RoomCore ═══ */
 const MP={mode:null,inGame:false,key:null,me:null,hostId:null,gmode:'classic',state:'idle',roster:[],
-  room:null,peer:null,conns:new Map(),hostConn:null,ws:null,tickT:null,acc:0,sentLen:0,lastEp:-1,busy:false};
+  room:null,peer:null,conns:new Map(),hostConn:null,ws:null,tickT:null,acc:0,sentLen:0,lastEp:-1,busy:false,transport:null,fb:null};
 const MP_PREFIX='mahefoozcw-';
 /* Paste your free hosted server here (e.g. 'wss://countrywar-xxxx.onrender.com') — used when the Advanced box is empty. Leave '' to use PeerJS. */
 const MP_DEFAULT_WS='';
@@ -2959,12 +2959,14 @@ function mpInfo(){
 function mpSend(o){
   try{
     if(MP.mode==='host'){MP.room.handle(MP.me,mpClone(o));}
+    else if(MP.mode==='guest'&&MP.transport==='fb'){fbGuestSend(o);}
     else if(MP.mode==='guest'){if(MP.hostConn&&MP.hostConn.open)MP.hostConn.send(o);}
     else if(MP.mode==='ws'){if(MP.ws&&MP.ws.readyState===1)MP.ws.send(JSON.stringify(o));}
   }catch(e){console.warn('mpSend',e);}}
 function mpLocal(o){const c=mpClone(o);setTimeout(()=>mpOnMsg(c),0);}
 function mpHostIO(){return{send:(pid,o)=>{
   if(pid===MP.me)return mpLocal(o);
+  if(MP.transport==='fb')return fbHostSend(pid,o);
   const c=MP.conns.get(pid);if(c&&c.open){try{c.send(o);}catch(e){}}}};}
 
 function mpLoadPeerOk(retry){if(typeof Peer==='undefined'){
@@ -2990,12 +2992,230 @@ function mpDiagnose(base){
     .then(r=>{clearTimeout(t);mpMsg(base+' PeerJS server is reachable but WebSocket is blocked/slow on this network. Try mobile hotspot or another WiFi, or use your own matchmaker (Advanced → peer:your-app.onrender.com).');})
     .catch(()=>{clearTimeout(t);mpMsg(base+' This network cannot reach the free PeerJS matchmaker (0.peerjs.com). Try mobile hotspot / another WiFi / turn VPN off, or use your own matchmaker (Advanced → peer:your-app.onrender.com).');});}
 
+
+/* ── Firebase Realtime Database transport (REST + SSE, no SDK) ──
+   rooms/CODE/meta            {state,created,host,mode,hostSeen}
+   rooms/CODE/players/uid     {info,seen,pid}
+   rooms/CODE/inR/uid/push    guest->host reliable queue   {m,ts}
+   rooms/CODE/inS/uid         guest->host latest state     {m,seq,ts}
+   rooms/CODE/outR/uid/push   host->guest reliable queue   {m,ts}
+   rooms/CODE/bcast/push      host->all reliable broadcast {m,ts}
+   rooms/CODE/states/pid      latest player state          {m,seq,ts}
+   rooms/CODE/startMsg        latest round start (no `you`) {m,ts}
+   Host browser still runs RoomCore authoritatively. */
+const FB_CFG={apiKey:'AIzaSyDH0EXaXAtS9qHDwMrq55xboPYvSPDonGo',authDomain:'countrywar-io.firebaseapp.com',
+  databaseURL:'https://countrywar-io-default-rtdb.firebaseio.com',projectId:'countrywar-io',
+  storageBucket:'countrywar-io.firebasestorage.app',messagingSenderId:'324800524152',
+  appId:'1:324800524152:web:932ad05242134cf677228d'};
+const FB_DB=FB_CFG.databaseURL;
+const fbUid=()=>{try{const a=new Uint8Array(9);crypto.getRandomValues(a);return 'u'+[...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,14);}catch(e){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}};
+const fbUrl=path=>FB_DB+'/'+path+'.json';
+async function fbReq(method,path,data,keepalive){
+  let lastErr=null;
+  for(let attempt=0;attempt<(keepalive?1:3);attempt++){
+    try{
+      const r=await fetch(fbUrl(path),{method,keepalive:!!keepalive,cache:'no-store',
+        headers:data!==undefined?{'Content-Type':'application/json'}:undefined,
+        body:data!==undefined?JSON.stringify(data):undefined});
+      if(!r.ok)throw new Error('Firebase '+r.status);
+      const t=await r.text();return t?JSON.parse(t):null;
+    }catch(e){lastErr=e;if(attempt<2)await new Promise(res=>setTimeout(res,400*(attempt+1)));}}
+  throw lastErr;}
+const fbMid=()=>MP.fb.uid+':'+(++MP.fb.seq)+':'+Math.random().toString(36).slice(2,7);
+const fbFire=(method,path,data)=>{fbReq(method,path,data).catch(e=>console.warn('fb',method,path,e));};
+function fbApply(mirror,path,data,isPatch){
+  const parts=path.split('/').filter(Boolean);
+  if(!parts.length){
+    if(!isPatch)return data;
+    const base=(mirror&&typeof mirror==='object')?mirror:{};
+    for(const k in (data||{})){if(data[k]===null)delete base[k];else base[k]=data[k];}
+    return base;}
+  if(!mirror||typeof mirror!=='object')mirror={};
+  let cur=mirror;
+  for(let i=0;i<parts.length-1;i++){if(!cur[parts[i]]||typeof cur[parts[i]]!=='object')cur[parts[i]]={};cur=cur[parts[i]];}
+  const last=parts[parts.length-1];
+  if(isPatch){
+    if(!cur[last]||typeof cur[last]!=='object')cur[last]={};
+    for(const k in (data||{})){if(data[k]===null)delete cur[last][k];else cur[last][k]=data[k];}
+  }else if(data===null)delete cur[last];else cur[last]=data;
+  return mirror;}
+function fbListen(path,cb){
+  const es=new EventSource(fbUrl(path));let mirror=null,dead=false;
+  const on=(isPatch)=>ev=>{if(dead)return;try{const d=JSON.parse(ev.data);mirror=fbApply(mirror,d.path||'/',d.data,isPatch);cb(mirror);}catch(e){console.warn('fb sse',path,e);}};
+  es.addEventListener('put',on(false));es.addEventListener('patch',on(true));
+  es.addEventListener('cancel',()=>console.warn('fb listen cancelled',path));
+  es.onerror=()=>{}; /* EventSource auto-reconnects; initial put resyncs, dedupe sets guard replays */
+  const h={es,close(){dead=true;try{es.close();}catch(e){}}};
+  if(MP.fb)MP.fb.es.push(h);
+  return h;}
+function fbNewCtx(key){return{key,uid:fbUid(),es:[],seen:new Set(),seq:0,lastStateSend:0,lastStateByPid:{},
+  uidByPid:{},pidByUid:{},rejected:new Set(),players:{},meta:null,joinedAt:Date.now(),hb:null,joinTo:null,
+  bcastSeen:new WeakSet(),lastStartWrite:0,gotLobby:false};}
+const fbRoom=sub=>'rooms/'+MP.fb.key+(sub?'/'+sub:'');
+function fbCleanupCtx(deleteRoom){
+  const fb=MP.fb;if(!fb)return;
+  fb.es.forEach(h=>h.close());clearInterval(fb.hb);clearTimeout(fb.joinTo);
+  if(deleteRoom)fbFire('DELETE','rooms/'+fb.key);
+  MP.fb=null;}
+/* host -> guests */
+const FB_BCAST=new Set(['patch','snap','obj','rm','died','left','over','chat','spawned']);
+function fbHostSend(pid,o){
+  const fb=MP.fb;if(!fb)return;
+  if(o.t==='s'){ /* latest-state channel, throttled per player */
+    const now=Date.now();if(now-(fb.lastStateByPid[o.i]||0)<80)return;fb.lastStateByPid[o.i]=now;
+    fbFire('PUT',fbRoom('states/'+o.i),{m:o,seq:++fb.seq,ts:now});return;}
+  if(o.t==='start'){
+    const now=Date.now();if(now-fb.lastStartWrite<3000)return;fb.lastStartWrite=now;
+    const m=mpClone(o);delete m.you;
+    fbFire('PUT',fbRoom('startMsg'),{m,ts:now});
+    fbFire('PATCH',fbRoom('meta'),{state:'game',mode:o.mode,hostSeen:now});return;}
+  if(FB_BCAST.has(o.t)){
+    if(fb.bcastSeen.has(o))return;fb.bcastSeen.add(o);
+    fbFire('POST',fbRoom('bcast'),{m:o,id:fbMid(),ts:Date.now()});
+    if(o.t==='over')fbFire('PATCH',fbRoom('meta'),{state:'lobby',hostSeen:Date.now()});
+    return;}
+  const uid=fb.uidByPid[pid];if(!uid)return;
+  if(o.t==='lobby'||o.t==='room')fbFire('PATCH',fbRoom('meta'),{state:o.state,mode:o.mode,hostSeen:Date.now()});
+  fbFire('POST',fbRoom('outR/'+uid),{m:o,id:fbMid(),ts:Date.now()});}
+/* guest -> host */
+function fbGuestSend(o){
+  const fb=MP.fb;if(!fb)return;
+  if(o.t==='s'){
+    const now=Date.now();if(now-fb.lastStateSend<80)return;fb.lastStateSend=now;
+    fbFire('PUT',fbRoom('inS/'+fb.uid),{m:o,seq:++fb.seq,ts:now});return;}
+  fbFire('POST',fbRoom('inR/'+fb.uid),{m:o,id:fbMid(),ts:Date.now()});}
+function fbScanQueue(mirror,tag,handle,delPath){
+  if(!mirror||typeof mirror!=='object')return;
+  for(const uid of Object.keys(mirror).sort()){
+    const q=mirror[uid];if(!q||typeof q!=='object')continue;
+    for(const push of Object.keys(q).sort()){
+      const id=tag+':'+uid+':'+push;if(MP.fb.seen.has(id))continue;MP.fb.seen.add(id);
+      const w=q[push];
+      if(w&&w.id){if(MP.fb.seen.has('mid:'+w.id)){if(delPath&&MP.fb)fbFire('DELETE',delPath(uid,push));continue;}MP.fb.seen.add('mid:'+w.id);}
+      if(w&&w.m)handle(uid,w);
+      if(delPath&&MP.fb)fbFire('DELETE',delPath(uid,push));}}}
+async function mpCreateFb(info){
+  MP.busy=true;mpMsg('Creating room…',true);
+  try{
+    let key=null;
+    for(let i=0;i<8&&!key;i++){
+      const k=RoomCore.makeKey();
+      const meta=await fbReq('GET','rooms/'+k+'/meta');
+      if(!meta)key=k;
+      else if(Date.now()-(meta.hostSeen||0)>30000){await fbReq('DELETE','rooms/'+k);key=k;}}
+    if(!key)throw new Error('no free room key');
+    MP.fb=fbNewCtx(key);MP.key=key;MP.transport='fb';MP.mode='host';
+    MP.room=new RoomCore.Room(key,mpHostIO());
+    MP.room.mode=info.mode in RoomCore.MODE_R?info.mode:'classic';
+    MP.me=MP.room.join(info);
+    MP.fb.uidByPid[MP.me]=MP.fb.uid;MP.fb.pidByUid[MP.fb.uid]=MP.me;
+    const now=Date.now();
+    await fbReq('PUT','rooms/'+key,{meta:{state:'lobby',created:now,host:MP.fb.uid,mode:MP.room.mode,hostSeen:now},
+      players:{[MP.fb.uid]:{info,seen:now,pid:MP.me}}});
+    MP.busy=false;
+    fbListen(fbRoom('players'),mirror=>{
+      if(!MP.fb||MP.mode!=='host')return;MP.fb.players=mirror||{};
+      for(const uid in MP.fb.players){
+        if(uid===MP.fb.uid||MP.fb.pidByUid[uid]||MP.fb.rejected.has(uid))continue;
+        const rec=MP.fb.players[uid];if(!rec||!rec.info)continue;
+        const id=MP.room.join(rec.info);
+        if(typeof id==='string'&&id[0]==='!'){
+          MP.fb.rejected.add(uid);
+          fbFire('POST',fbRoom('outR/'+uid),{m:{t:'err',msg:id.slice(1)},id:fbMid(),ts:Date.now()});
+          setTimeout(()=>fbFire('DELETE',fbRoom('players/'+uid)),1500);continue;}
+        MP.fb.pidByUid[uid]=id;MP.fb.uidByPid[id]=uid;
+        fbFire('PATCH',fbRoom('players/'+uid),{pid:id});
+        MP.room.sendLobby('lobby');}
+      for(const uid in MP.fb.pidByUid){
+        if(uid===MP.fb.uid)continue;
+        if(!MP.fb.players[uid]){const pid=MP.fb.pidByUid[uid];
+          delete MP.fb.pidByUid[uid];delete MP.fb.uidByPid[pid];
+          fbFire('DELETE',fbRoom('states/'+pid));
+          if(MP.room)MP.room.leave(pid);}}});
+    fbListen(fbRoom('inR'),mirror=>{if(MP.fb&&MP.mode==='host')
+      fbScanQueue(mirror,'in',(uid,w)=>{const pid=MP.fb.pidByUid[uid];if(pid&&MP.room)MP.room.handle(pid,w.m);},
+        (uid,push)=>fbRoom('inR/'+uid+'/'+push));});
+    fbListen(fbRoom('inS'),mirror=>{if(!MP.fb||MP.mode!=='host'||!mirror)return;
+      for(const uid in mirror){const w=mirror[uid],pid=MP.fb.pidByUid[uid];
+        if(!w||!pid)continue;const id='ins:'+uid+':'+w.seq;
+        if(MP.fb.seen.has(id))continue;MP.fb.seen.add(id);
+        if(MP.room)MP.room.handle(pid,w.m);}});
+    MP.tickT=setInterval(()=>MP.room&&MP.room.tick(),1000);
+    MP.fb.hbN=0;
+    MP.fb.hb=setInterval(()=>{if(!MP.fb||MP.mode!=='host')return;const t=Date.now();
+      if(++MP.fb.hbN%6===0)fbFire('DELETE',fbRoom('bcast'));
+      fbFire('PATCH',fbRoom('meta'),{hostSeen:t,state:MP.room?MP.room.state:'lobby',mode:MP.room?MP.room.mode:'classic'});
+      fbFire('PATCH',fbRoom('players/'+MP.fb.uid),{seen:t});
+      for(const uid in MP.fb.players){if(uid===MP.fb.uid)continue;
+        const rec=MP.fb.players[uid];
+        if(rec&&t-(rec.seen||0)>25000)fbFire('DELETE',fbRoom('players/'+uid));}},5000);
+    MP.room.sendLobby('room');mpMsg('');
+  }catch(e){console.warn('fb create',e);
+    const fb=MP.fb;MP.fb=null;MP.mode=null;MP.transport=null;MP.room=null;MP.busy=false;
+    if(fb)fb.es.forEach(h=>h.close());
+    mpMsg('Firebase room failed — trying direct connection…',true);
+    mpCreatePeer(info);}}
+async function mpJoinFb(key,info){
+  MP.busy=true;mpMsg('Finding room '+key+'…',true);
+  let meta=null;
+  try{meta=await fbReq('GET','rooms/'+key+'/meta');}catch(e){console.warn('fb join meta',e);}
+  if(!meta||Date.now()-(meta.hostSeen||0)>30000){
+    MP.busy=false;mpMsg('Trying direct connection…',true);return mpJoinPeer(key,info);}
+  MP.fb=fbNewCtx(key);MP.key=key;MP.transport='fb';MP.mode='guest';
+  const fb=MP.fb;
+  fbListen(fbRoom('outR/'+fb.uid),mirror=>{if(MP.fb!==fb)return;
+    /* outR/<uid> mirror is {push:wrapper}; adapt to queue shape */
+    fbScanQueue(mirror?{[fb.uid]:mirror}:null,'out',(uid,w)=>{
+      if(w.m.t==='lobby'||w.m.t==='room'){fb.gotLobby=true;clearTimeout(fb.joinTo);}
+      if(w.m.t==='err'&&!fb.gotLobby){const msg=w.m.msg;mpLeave(msg);return;}
+      mpOnMsg(w.m);},(uid,push)=>fbRoom('outR/'+uid+'/'+push));});
+  fbListen(fbRoom('bcast'),mirror=>{if(MP.fb!==fb)return;
+    if(!fb.bcastInit){fb.bcastInit=true;
+      if(mirror)for(const push in mirror)fb.seen.add('bc:'+push);
+      return;}
+    if(!mirror)return;
+    for(const push of Object.keys(mirror).sort()){
+      const id='bc:'+push;if(fb.seen.has(id))continue;fb.seen.add(id);
+      const w=mirror[push];if(!w||!w.m)continue;
+      if(w.id){if(fb.seen.has('mid:'+w.id))continue;fb.seen.add('mid:'+w.id);}
+      mpOnMsg(w.m);}});
+  fbListen(fbRoom('startMsg'),mirror=>{if(MP.fb!==fb)return;
+    if(!fb.startInit){fb.startInit=true;
+      if(mirror&&mirror.m&&mirror.ts<fb.joinedAt-2000)fb.seen.add('start:'+mirror.ts);
+      if(!mirror||!mirror.m||mirror.ts<fb.joinedAt-2000)return;}
+    if(!mirror||!mirror.m)return;
+    const id='start:'+mirror.ts;if(fb.seen.has(id))return;fb.seen.add(id);
+    mpOnMsg(Object.assign({},mirror.m,{you:MP.me}));});
+  fbListen(fbRoom('states'),mirror=>{if(MP.fb!==fb||!mirror)return;
+    for(const pid in mirror){if(pid===MP.me)continue;const w=mirror[pid];if(!w||!w.m)continue;
+      const id='st:'+pid+':'+w.seq;if(fb.seen.has(id))continue;fb.seen.add(id);
+      mpOnMsg(w.m);}});
+  fbListen(fbRoom('meta'),mirror=>{if(MP.fb!==fb)return;
+    if(mirror)fb.meta=mirror;
+    else if(fb.meta)mpLeave('Host left the room.');});
+  try{
+    await fbReq('PUT',fbRoom('players/'+fb.uid),{info,seen:Date.now(),pid:null});
+  }catch(e){console.warn('fb join put',e);fbCleanupCtx(false);MP.mode=null;MP.transport=null;MP.busy=false;
+    return mpMsg('Could not join room — check internet and retry.');}
+  MP.busy=false;mpMsg('');
+  fb.joinTo=setTimeout(()=>{if(MP.fb===fb&&!fb.gotLobby)
+    mpLeave('Host did not respond — room may be full or host tab closed.');},15000);
+  fb.hb=setInterval(()=>{if(MP.fb!==fb)return;
+    fbFire('PATCH',fbRoom('players/'+fb.uid),{seen:Date.now()});
+    if(fb.meta&&fb.gotLobby&&Date.now()-(fb.meta.hostSeen||0)>30000)mpLeave('Host left the room.');},5000);}
+function fbLeaveCleanup(){
+  const fb=MP.fb;if(!fb)return;
+  if(MP.mode==='host'){fbCleanupCtx(true);return;}
+  const key=fb.key,uid=fb.uid;
+  fbCleanupCtx(false);
+  fbReq('DELETE','rooms/'+key+'/players/'+uid,null,true).catch(()=>{});
+  fbReq('DELETE','rooms/'+key+'/inS/'+uid,null,true).catch(()=>{});
+  fbReq('DELETE','rooms/'+key+'/inR/'+uid,null,true).catch(()=>{});
+  fbReq('DELETE','rooms/'+key+'/outR/'+uid,null,true).catch(()=>{});}
+
 /* ── create ── */
-function mpCreate(){
-  if(MP.busy||MP.mode)return;const info=mpInfo();if(!info)return;
-  const wsu=mpWsUrl();
-  if(wsu){return mpWsStart(wsu,{t:'create',...info});}
-  if(!mpLoadPeerOk(mpCreate))return;
+function mpCreatePeer(info){
+  if(!mpLoadPeerOk(()=>mpCreatePeer(info)))return;
   MP.busy=true;mpMsg('Creating room…',true);
   let tries=0;
   (function attempt(){
@@ -3034,14 +3254,8 @@ function mpCreate(){
   })();}
 
 /* ── join ── */
-function mpJoin(){
-  if(MP.busy||MP.mode)return;
-  const key=($('mpKey').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-  if(key.length!==5){mpMsg('Room key is 5 characters, e.g. K7P2X');return;}
-  const info=mpInfo();if(!info)return;
-  const wsu=mpWsUrl();
-  if(wsu)return mpWsStart(wsu,{t:'join',key,...info});
-  if(!mpLoadPeerOk(mpJoin))return;
+function mpJoinPeer(key,info){
+  if(!mpLoadPeerOk(()=>mpJoinPeer(key,info)))return;
   MP.busy=true;mpMsg('Finding room '+key+'…',true);
   let peer;try{peer=new Peer(mpPeerOpts());}catch(err){MP.busy=false;return mpMsg('Online service error: '+(err&&err.message||err));}let done=false,to=null;
   const fail=t=>{if(done)return;done=true;clearTimeout(to);MP.busy=false;try{peer.destroy();}catch(e){}MP.mode=null;mpMsg(t);};
@@ -3056,6 +3270,24 @@ function mpJoin(){
     conn.on('data',m=>mpOnMsg(m));
     conn.on('close',()=>{if(MP.mode==='guest'){mpLeave('Host left the room.');}});
     conn.on('error',()=>{if(MP.mode==='guest')mpMsg('Connection interrupted — check internet and rejoin with the same key.');});peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});});}
+
+
+/* ── create/join dispatch: Firebase primary, Advanced wss/peer overrides ── */
+function mpCreate(){
+  if(MP.busy||MP.mode)return;const info=mpInfo();if(!info)return;
+  const wsu=mpWsUrl();
+  if(wsu)return mpWsStart(wsu,{t:'create',...info});
+  if(/^peer:/i.test(mpAdv()))return mpCreatePeer(info);
+  mpCreateFb(info);}
+function mpJoin(){
+  if(MP.busy||MP.mode)return;
+  const key=($('mpKey').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+  if(key.length!==5){mpMsg('Room key is 5 characters, e.g. K7P2X');return;}
+  const info=mpInfo();if(!info)return;
+  const wsu=mpWsUrl();
+  if(wsu)return mpWsStart(wsu,{t:'join',key,...info});
+  if(/^peer:/i.test(mpAdv()))return mpJoinPeer(key,info);
+  mpJoinFb(key,info);}
 
 /* ── optional dedicated WebSocket server ── */
 function mpWsStart(url,first){
@@ -3142,9 +3374,10 @@ function mpTick(dt){
   const me=G.me;if(!me||!me.alive||G.spectating)return;
   const ep=me._ep||0;if(ep!==MP.lastEp){MP.lastEp=ep;MP.sentLen=0;}
   if(me.trail.length<MP.sentLen)MP.sentLen=0;
-  const tp=[];for(let i=MP.sentLen;i<me.trail.length;i++)tp.push([Math.round(me.trail[i].x),Math.round(me.trail[i].y)]);
+  const t0=Math.max(0,me.trail.length-40);
+  const tp=[];for(let i=t0;i<me.trail.length;i++)tp.push([Math.round(me.trail[i].x),Math.round(me.trail[i].y)]);
   MP.sentLen=me.trail.length;
-  mpSend({t:'s',x:me.x,y:me.y,dx:+me.dir.x.toFixed(3),dy:+me.dir.y.toFixed(3),e:ep,tl:me.trail.length,tp,
+  mpSend({t:'s',x:me.x,y:me.y,dx:+me.dir.x.toFixed(3),dy:+me.dir.y.toFixed(3),e:ep,tl:me.trail.length,tp,t0,
     sh:me.shield>0,bo:me.boost>0,fr:me.freeze>0,sf:me.safeT>0||me.spawnLock>0});}
 function mpStepRemote(p,dt){
   const dx=p.tx-p.x,dy=p.ty-p.y;
@@ -3155,6 +3388,7 @@ function mpRemoteState(m){
   if(!p.alive&&m.a){p.alive=true;p.trail=[];p.x=m.x;p.y=m.y;}
   p.tx=m.x;p.ty=m.y;p.dir.x=m.dx;p.dir.y=m.dy;
   if(m.e!==p._ep){p.trail=[];p._ep=m.e;}
+  if(typeof m.t0==='number'){if(m.t0<=p.trail.length)p.trail.length=m.t0;else p.trail=[];}
   for(const pt of m.tp)p.trail.push({x:pt[0],y:pt[1]});
   if(p.trail.length>m.tl)p.trail.length=m.tl;
   p.shield=m.sh?1:0;p.boost=m.bo?1:0;p.freeze=m.fr?1:0;p.safeT=m.sf?1:0;p.spawnLock=0;}
@@ -3195,12 +3429,13 @@ function mpBackToLobby(){
 /* ── leave ── */
 function mpLeave(msg){
   const wasGame=MP.inGame;
+  if(MP.transport==='fb')fbLeaveCleanup();
   try{if(MP.mode==='host'&&MP.room){for(const c of MP.conns.values())try{c.close();}catch(e){}}}catch(e){}
   try{if(MP.hostConn)MP.hostConn.close();}catch(e){}
   try{if(MP.peer)MP.peer.destroy();}catch(e){}
   try{if(MP.ws){const w=MP.ws;MP.mode=null;w.close();}}catch(e){}
   clearInterval(MP.tickT);
-  Object.assign(MP,{mode:null,inGame:false,key:null,me:null,hostId:null,state:'idle',roster:[],room:null,peer:null,conns:new Map(),hostConn:null,ws:null,busy:false});
+  Object.assign(MP,{mode:null,inGame:false,key:null,me:null,hostId:null,state:'idle',roster:[],room:null,peer:null,conns:new Map(),hostConn:null,ws:null,busy:false,transport:null,fb:null});
   $('mpLobby').classList.add('off');$('SW').style.display='none';
   $('mpChat').style.display='none';$('bLv').style.display='none';$('bPa').style.display='';$('mpBadge').style.display='none';
   $('pauseOv').classList.remove('on');
@@ -3250,7 +3485,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('keydown',e=>{if(G&&G.mp&&e.code==='Enter'&&document.activeElement!==chat){e.preventDefault();chat.focus();}});
   const q=new URLSearchParams(location.search).get('room');
   if(q){$('mpKey').value=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);mpMsg('Invite found — enter your name and press Join ☝',true);}
-  window.addEventListener('beforeunload',()=>{try{if(MP.peer)MP.peer.destroy();}catch(e){}});
+  window.addEventListener('beforeunload',()=>{try{if(MP.transport==='fb')fbLeaveCleanup();}catch(e){}try{if(MP.peer)MP.peer.destroy();}catch(e){}});
 });
 
 </script>
