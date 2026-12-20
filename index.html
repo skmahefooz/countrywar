@@ -22,6 +22,7 @@ window.loadPeerJS=function(cb){
   })();
 };
 window.loadPeerJS();
+window.cwEsc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 window.cwCleanName=function(s){
   s=String(s==null?'':s);try{s=s.normalize('NFC');}catch(e){}
   const M='\u0300-\u036F\u0483-\u0489\u0591-\u05BD\u0610-\u061A\u064B-\u065F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F';
@@ -826,7 +827,7 @@ function botUsePower(bot){
       // Place a mine that kills players on contact
       G.mines = G.mines||[];
       G.mines.push({x:bot.x+(R()-.5)*80, y:bot.y+(R()-.5)*80, col:bot.color, t:12, owner:bot.idx});
-      showEnemySpawnNotif(bot.f+' '+bot.name+' placed a 💀 Mine!');
+      showEnemySpawnNotif(bot.f+' '+cwEsc(bot.name)+' placed a 💀 Mine!');
       break;
     case 'speed_burst':
       bot.boost=2.5;
@@ -843,12 +844,12 @@ function botUsePower(bot){
           if(ow){ow.terr=Math.max(0,ow.terr-1);}
           G.grid[g]=0;
         }}
-      showEnemySpawnNotif(bot.f+' '+bot.name+' used 💥 Territory Bomb!');
+      showEnemySpawnNotif(bot.f+' '+cwEsc(bot.name)+' used 💥 Territory Bomb!');
       FX.shake(2.5,.1);
       break;
     case 'freeze_pulse':
       G.players.forEach(p=>{if(p.id!==bot.id&&p.alive&&dist(p.x,p.y,bot.x,bot.y)<300)p.freeze=Math.max(p.freeze,2.5);});
-      showEnemySpawnNotif(bot.f+' '+bot.name+' froze nearby players! ❄');
+      showEnemySpawnNotif(bot.f+' '+cwEsc(bot.name)+' froze nearby players! ❄');
       break;
     case 'decoy':
       // Spawn a ghost trail in a random direction (visual only)
@@ -995,7 +996,7 @@ const GS={
 };
 function showAch(ico,t,d){
   const e=document.createElement('div');e.className='ach';
-  e.innerHTML=`<div class="ach-i">${ico}</div><div><div class="ach-t">🔓 ${t}</div><div class="ach-d">${d}</div></div>`;
+  e.innerHTML=`<div class="ach-i">${cwEsc(ico)}</div><div><div class="ach-t">🔓 ${cwEsc(t)}</div><div class="ach-d">${cwEsc(d)}</div></div>`;
   document.body.appendChild(e);setTimeout(()=>e.remove(),4500);}
 function tryAch(id,ico,t,d){if(GS.ach[id])return;GS.ach[id]=1;GS.save();showAch(ico,t,d);}
 
@@ -1279,7 +1280,7 @@ function floodFill(player){
     if(!window._lastCapSnd||G.now-window._lastCapSnd>0.5){SFX('capture');window._lastCapSnd=G.now;}
     GS.xpUp(~~(gained*2*(G.xpMult||1)));GS.coins+=~~(gained/8);GS.save();
     if(gained>8)FX.sflt('+'+~~(gained*14),G.cv.width*.5-40,G.cv.height*.36,'var(--gold)');
-    if(gained>30)addChat('<img src="https://flagcdn.com/w20/'+GS.cid+'.png" class="chat-flag"> <span class="cn me">'+GS.name+'</span> captured '+gained+' cells! 🗺','territory',GS.cid);
+    if(gained>30)addChat('<img src="https://flagcdn.com/w20/'+GS.cid+'.png" class="chat-flag"> <span class="cn me">'+cwEsc(GS.name)+'</span> captured '+gained+' cells! 🗺','territory',GS.cid);
     if(gained>20)FX.shake(2.2,.12);
     if(gained>60)FX.shake(3.5,.16);
     navigator.vibrate&&navigator.vibrate(14);updTerr(player);
@@ -1364,7 +1365,7 @@ function killPlayer(victim,killer,force){
     if(GS.kills>=1)tryAch('fb','⚔','First Blood','First kill');
     FX.shake(3.5,.14);
     // Chat announce kill
-    addChat('<img src="https://flagcdn.com/w20/'+GS.cid+'.png" class="chat-flag"> <span class="cn me">'+GS.name+'</span> eliminated '+victim.f+' '+victim.name,'kill',GS.cid);
+    addChat('<img src="https://flagcdn.com/w20/'+GS.cid+'.png" class="chat-flag"> <span class="cn me">'+cwEsc(GS.name)+'</span> eliminated '+cwEsc(victim.f)+' '+cwEsc(victim.name),'kill',GS.cid);
     setTimeout(()=>botSpeech(killer,'kill'),400+R()*500);
     // Victim sets revenge target on respawn
     if(victim.isBot)victim._revengePending=killer;
@@ -1374,7 +1375,7 @@ function killPlayer(victim,killer,force){
     if(victim.isBot)victim._revengePending=killer;
     setTimeout(()=>botSpeech(killer,'kill'),500+R()*600);
     // Chat for notable kills
-    if(R()<.12)addChat('<img src="https://flagcdn.com/w20/'+killer.ctry+'.png" class="chat-flag"> <span class="cn">'+killer.name+'</span> eliminated '+victim.f+' '+victim.name,'kill',killer.ctry);
+    if(R()<.12)addChat('<img src="https://flagcdn.com/w20/'+killer.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(killer.name)+'</span> eliminated '+cwEsc(victim.f)+' '+cwEsc(victim.name),'kill',killer.ctry);
     if(SPEC.active)addSpecFeed(killer,victim);}
   if(victim.isBot)setTimeout(()=>{if(G)respBot(victim);},1800+R()*800);}
 
@@ -1391,7 +1392,7 @@ function botSpeech(bot,context){
   if(R()<.1){
     const chatPool={kill:CHAT_KILL,die:CHAT_PANIC,steal:CHAT_STEAL,expand:CHAT_EXPAND,random:CHAT_BANTER};
     const cm=pick(chatPool[context]||chatPool.random);
-    setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+bot.ctry+'.png" class="chat-flag"> <span class="cn">'+bot.name+'</span>: '+cm,'banter',bot.ctry),300+R()*500);}}
+    setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+bot.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(bot.name)+'</span>: '+cm,'banter',bot.ctry),300+R()*500);}}
 
 function randBotSpeech(){
   if(!G||!G.running)return;
@@ -1406,14 +1407,14 @@ function randBotSpeech(){
 function addKF(k,v){
   const f=$('kfd');if(!f)return;
   const e=document.createElement('div');e.className='kfi';
-  e.innerHTML=`${k.f}<span style="color:var(--green);font-weight:800"> ${k.name}</span> ⚔ ${v.f}<span style="color:var(--red)"> ${v.name}</span>`;
+  e.innerHTML=`${cwEsc(k.f)}<span style="color:var(--green);font-weight:800"> ${cwEsc(k.name)}</span> ⚔ ${cwEsc(v.f)}<span style="color:var(--red)"> ${cwEsc(v.name)}</span>`;
   f.insertBefore(e,f.firstChild);setTimeout(()=>e.remove(),3200);
   while(f.children.length>5)f.removeChild(f.lastChild);}
 
 function addSpecFeed(k,v){
   const f=$('spec-feed');if(!f)return;
   const e=document.createElement('div');e.className='sf-item';
-  e.innerHTML=`${k.f} <b>${k.name}</b> ⚔ ${v.f} ${v.name}`;
+  e.innerHTML=`${cwEsc(k.f)} <b>${cwEsc(k.name)}</b> ⚔ ${cwEsc(v.f)} ${cwEsc(v.name)}`;
   f.insertBefore(e,f.firstChild);setTimeout(()=>e.remove(),4000);
   while(f.children.length>6)f.removeChild(f.lastChild);}
 
@@ -1573,7 +1574,7 @@ function startGame(){
   // Initial join messages
   gT(()=>{
     const ct=CTRY.find(c=>c.id===GS.cid)||CTRY[0];
-    addChat('<img src="https://flagcdn.com/w20/'+GS.cid+'.png" class="chat-flag"> <span class="cn me">'+GS.name+'</span> entered the arena 🔥','server',GS.cid);
+    addChat('<img src="https://flagcdn.com/w20/'+GS.cid+'.png" class="chat-flag"> <span class="cn me">'+cwEsc(GS.name)+'</span> entered the arena 🔥','server',GS.cid);
   },800);
   G.running=true;G.lastT=performance.now();CG.start();
   const gt=$('gmt');gt.textContent=G.mode.i+' '+G.mode.n.toUpperCase();gt.style.opacity='1';gT(()=>gt.style.opacity='0',3000);
@@ -1586,7 +1587,7 @@ function startGame(){
   // Random bot speech every 15-25s
   gI(()=>{if(G?.running&&!G.paused)randBotSpeech();},16000);
   // Random banter in chat every 20s
-  gI(()=>{if(G?.running&&!G.paused&&R()<.22){const b=pick(G.players.filter(p=>p.isBot&&p.alive));if(b)addChat('<img src="https://flagcdn.com/w20/'+b.ctry+'.png" class="chat-flag"> <span class="cn">'+b.name+'</span>: '+pick(CHAT_BANTER),'banter',b.ctry);}},20000);
+  gI(()=>{if(G?.running&&!G.paused&&R()<.22){const b=pick(G.players.filter(p=>p.isBot&&p.alive));if(b)addChat('<img src="https://flagcdn.com/w20/'+b.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(b.name)+'</span>: '+pick(CHAT_BANTER),'banter',b.ctry);}},20000);
   // Fake join announcements
   gT(fakeJoinLoop,10000);}
 
@@ -1631,7 +1632,7 @@ function spawnBot(){
 
 function respBot(bot){
   if(bot._revengePending){bot._revengeTgt=bot._revengePending;bot._revengePending=null;
-    if(R()<.45)setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+bot.ctry+'.png" class="chat-flag"> <span class="cn">'+bot.name+'</span>: revenge arc activated 😤','banter',bot.ctry),1400+R()*900);}
+    if(R()<.45)setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+bot.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(bot.name)+'</span>: revenge arc activated 😤','banter',bot.ctry),1400+R()*900);}
   else if(R()<.08)bot._revengeTgt=null;
   let bx=G.mapW/2,by=G.mapH/2;
   const _mr=getMapRadius()*.88,_cx=G.mapW/2,_cy=G.mapH/2;
@@ -1939,7 +1940,7 @@ function botAI(p,dt){
     p.dir.y=lerp(p.dir.y,(R()-.5)*.9,Math.min(.2,3*(dt||1/60)));
     const pl=Math.hypot(p.dir.x,p.dir.y)||1;p.dir.x/=pl;p.dir.y/=pl;
     // Panic chat
-    if(p._panic>0&&R()<.001)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}
+    if(p._panic>0&&R()<.001)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(p.name)+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}
 
   p.bTimer-=dt;p.bModeT-=dt;
   // Delayed reaction — simulates human reaction time
@@ -1963,16 +1964,16 @@ function botAI(p,dt){
     // Greed overextension — trail gets too long before retreating
     const greedLimit={elite:18,hard:25,medium:32,easy:22}[p.diff]||25; // capped — bots fight, not farm
     // Trigger panic if trail very long
-    if(tl>greedLimit+20&&p._panic<=0){p._panic=1.2+R()*.8;botSpeech(p,'die');if(R()<.08)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}
+    if(tl>greedLimit+20&&p._panic<=0){p._panic=1.2+R()*.8;botSpeech(p,'die');if(R()<.08)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(p.name)+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}
     switch(p.personality){
       case 'farmer':p._loopSz=55+R()*75;if(tl>greedLimit*.7)p.bMode='retreat';else if(nearRevenge&&rv<.18)p.bMode='revenge';else if(meExposed&&rv<.04)p.bMode='hunt';else p.bMode='expand';break;
       case 'rusher':p._loopSz=180+R()*240*aggMult;if(tl>greedLimit)p.bMode='retreat';else if(nearRevenge&&rv<.35)p.bMode='revenge';else if(wantInvade||canHunt&&rv<.38)p.bMode='hunt';else if(G.crates.length&&rv<.22)p.bMode='crate';else p.bMode='expand';break;
       case 'hunter':p._loopSz=90+R()*130*aggMult;if(tl>greedLimit*.85)p.bMode='retreat';else if(nearRevenge&&rv<.5)p.bMode='revenge';else if(wantInvade||(canHunt&&rv<.55))p.bMode='hunt';else if(meExposed&&rv<.42)p.bMode='hunt';else if(G.crates.length&&rv<.12)p.bMode='crate';else p.bMode='expand';break;
-      case 'turtle':p._loopSz=35+R()*45;if(tl>greedLimit*.45||nearMe){p.bMode='retreat';if(nearMe&&rv<.3){setTimeout(()=>botSpeech(p,'die'),200);if(rv<.08)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}}else p.bMode='expand';break;
+      case 'turtle':p._loopSz=35+R()*45;if(tl>greedLimit*.45||nearMe){p.bMode='retreat';if(nearMe&&rv<.3){setTimeout(()=>botSpeech(p,'die'),200);if(rv<.08)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(p.name)+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}}else p.bMode='expand';break;
       case 'explorer':p._loopSz=130+R()*200;if(tl>greedLimit*.9)p.bMode='retreat';else if(nearRevenge&&rv<.2)p.bMode='revenge';else if(canHunt&&rv<.09)p.bMode='hunt';else if(G.crates.length&&rv<.22)p.bMode='crate';else{p.bMode='expand';}break;
       case 'opportunist':p._loopSz=80+R()*130;if(tl>greedLimit*.8)p.bMode='retreat';else if(nearRevenge&&rv<.3)p.bMode='revenge';else if(meExposed&&rv<.38)p.bMode='hunt';else if(G.crates.length&&rv<.3)p.bMode='crate';else p.bMode='expand';break;
       case 'troll':p._loopSz=70+R()*100;if(tl>greedLimit*.75)p.bMode='retreat';else if(nearMe&&rv<.45)p.bMode='hunt';else p.bMode='expand';
-        if(rv<.1){setTimeout(()=>botSpeech(p,'random'),200+R()*400);if(rv<.008)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_BANTER),'banter',p.ctry);}break;
+        if(rv<.1){setTimeout(()=>botSpeech(p,'random'),200+R()*400);if(rv<.008)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(p.name)+'</span>: '+pick(CHAT_BANTER),'banter',p.ctry);}break;
       default:p._loopSz=100;if(tl>greedLimit*.7)p.bMode='retreat';else p.bMode='expand';}}
 
   if(p.bTimer<=0||!p.bTarget){
@@ -1983,7 +1984,7 @@ function botAI(p,dt){
         const imprecision=p.diff==='elite'?20:p.diff==='hard'?40:p.diff==='medium'?70:110;
         const lead=p.diff==='elite'?1.2:p.diff==='hard'?.6:0;
         p.bTarget={x:tgt.x+tgt.vx*lead+(R()-.5)*imprecision,y:tgt.y+tgt.vy*lead+(R()-.5)*imprecision};
-        if(p.bMode==='revenge'&&R()<.06)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_REVENGE),'banter',p.ctry);}
+        if(p.bMode==='revenge'&&R()<.06)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(p.name)+'</span>: '+pick(CHAT_REVENGE),'banter',p.ctry);}
       else{const others=G.players.filter(q=>q.isBot&&q.alive&&q.id!==p.id&&q.trail.length>4);if(others.length){const t=pick(others);p.bTarget={x:t.x+(R()-.5)*40,y:t.y+(R()-.5)*40};}else p.bMode='expand';}
     }else if(p.bMode==='crate'&&G.crates.length){
       // Sometimes miss the crate (human inaccuracy)
@@ -2001,7 +2002,7 @@ function botAI(p,dt){
       if(R()<(p.diff==='easy'?.18:p.diff==='medium'?.06:.01))best={x:clamp(p.x+(R()-.5)*300,80,G.mapW-80),y:clamp(p.y+(R()-.5)*300,80,G.mapH-80)};
       p.bTarget=best;
       if(R()<.05)setTimeout(()=>botSpeech(p,'expand'),100+R()*400);
-      if(R()<.006)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_EXPAND),'banter',p.ctry);}}
+      if(R()<.006)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(p.name)+'</span>: '+pick(CHAT_EXPAND),'banter',p.ctry);}}
 
   // Always steer — if no target set a random nearby point so bot never freezes
   if(!p.bTarget){
@@ -2012,7 +2013,7 @@ function chkCrates(){
   if(!G?.me?.alive||G.spectating)return;
   for(let i=G.crates.length-1;i>=0;i--){const cr=G.crates[i];if(dist(G.me.x,G.me.y,cr.x,cr.y)<P_R+26){G.crates.splice(i,1);if(G.mp)mpSend({t:'pick',k:'c',id:cr.id});cr.t.ef(G.me);SFX('crate');GS.crates++;GS.save();if(GS.crates>=10)tryAch('cr10','📦','Collector','Picked up 10 crates');updHUD();}}}
 function chkDanger(){if(!G.me?.alive)return;let d=false;for(const p of G.players){if(p.id===G.me.id||!p.alive||p.trail.length<2)continue;for(const pt of p.trail){if(dist(G.me.x,G.me.y,pt.x,pt.y)<120){d=true;break;}}if(d)break;}$('vig').className=d?'d':'';}
-function chkWin(){if(!G?.me?.alive||G.spectating)return;if(G.me.terr/PC()>=WIN_PCT){G.running=false;CG.stop();CG.happy();tryAch('win','🏆','Conqueror','Win a match');const ct=CTRY.find(c=>c.id===GS.cid)||{n:'Unknown'};$('wFl').textContent=GS.cf;$('wCt').textContent=ct.n;$('wPc').textContent=pctOf(G.me.terr).toFixed(1)+'% Conquered';$('SW').style.display='flex';FX.conf();SFX('lv');GS.coins+=400;GS.save();addChat('👑 <span class="cn me">'+GS.name+'</span> conquered the arena! VICTORY!','server',GS.cid);}}
+function chkWin(){if(!G?.me?.alive||G.spectating)return;if(G.me.terr/PC()>=WIN_PCT){G.running=false;CG.stop();CG.happy();tryAch('win','🏆','Conqueror','Win a match');const ct=CTRY.find(c=>c.id===GS.cid)||{n:'Unknown'};$('wFl').textContent=GS.cf;$('wCt').textContent=ct.n;$('wPc').textContent=pctOf(G.me.terr).toFixed(1)+'% Conquered';$('SW').style.display='flex';FX.conf();SFX('lv');GS.coins+=400;GS.save();addChat('👑 <span class="cn me">'+cwEsc(GS.name)+'</span> conquered the arena! VICTORY!','server',GS.cid);}}
 
 /* ── RENDER ── */
 function render(){
@@ -2446,7 +2447,7 @@ function updTerr(p){
   const lead=G?getLeader():null;
   const acl=$('acLeader');if(acl)acl.textContent=lead&&!lead.isMe?lead.f+' '+pctOf(lead.terr).toFixed(1)+'%':'You 👑';
 }
-function updLB(){if(!G)return;const el=$('lbR');if(!el)return;const s=G.players.filter(p=>p.alive).sort((a,b)=>b.terr-a.terr).slice(0,8);el.innerHTML='';s.forEach((p,i)=>{const pct=pctOf(p.terr).toFixed(1);const e=document.createElement('div');e.className='lbr'+((p.isMe&&!G.spectating)?' me':'');e.style.borderLeftColor=p.color;const rk=['👑','🥈','🥉','4','5','6','7','8'][i];const flagEl=`<img src="https://flagcdn.com/w20/${p.ctry}.png" style="width:18px;height:13px;border-radius:2px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'">`;e.innerHTML=`<span style="font-size:.74rem;text-align:center">${rk}</span>${flagEl}<span style="font-size:.72rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${(p.isMe&&!G.spectating)?'var(--txt)':'var(--txt2)'}">${p.name}</span><span style="font-family:var(--H);font-size:.74rem;color:${p.color}">${pct}%</span>`;el.appendChild(e);});}
+function updLB(){if(!G)return;const el=$('lbR');if(!el)return;const s=G.players.filter(p=>p.alive).sort((a,b)=>b.terr-a.terr).slice(0,8);el.innerHTML='';s.forEach((p,i)=>{const pct=pctOf(p.terr).toFixed(1);const e=document.createElement('div');e.className='lbr'+((p.isMe&&!G.spectating)?' me':'');e.style.borderLeftColor=p.color;const rk=['👑','🥈','🥉','4','5','6','7','8'][i];const _ct=/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us',_col=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';const flagEl=`<img src="https://flagcdn.com/w20/${_ct}.png" style="width:18px;height:13px;border-radius:2px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'">`;e.innerHTML=`<span style="font-size:.74rem;text-align:center">${rk}</span>${flagEl}<span style="font-size:.72rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${(p.isMe&&!G.spectating)?'var(--txt)':'var(--txt2)'}">${cwEsc(p.name)}</span><span style="font-family:var(--H);font-size:.74rem;color:${_col}">${pct}%</span>`;el.appendChild(e);});}
 
 /* ── MENU BG ── */
 function menuBG(){
@@ -2496,7 +2497,7 @@ function addChat(html_msg,type,ctryId){
   if(!$('chatbox'))return;
   const el=document.createElement('div');
   el.className='chat-msg '+(type||'chat');
-  const flagHtml=ctryId?`<img src="https://flagcdn.com/w20/${ctryId}.png" class="chat-flag" onerror="this.style.display='none'">`:'' ;
+  const flagHtml=(ctryId&&/^[a-z]{2}$/.test(ctryId))?`<img src="https://flagcdn.com/w20/${ctryId}.png" class="chat-flag" onerror="this.style.display='none'">`:'' ;
   el.innerHTML='<span class="chat-txt">'+html_msg+'</span>';
   $('chatbox').insertBefore(el,$('chatbox').firstChild);
   while($('chatbox').children.length>5)$('chatbox').removeChild($('chatbox').lastChild);
@@ -2509,8 +2510,8 @@ function showStealAlert(txt){
 
 function fakeTyping(botName,ctry,msg,delay){
   setTimeout(()=>{
-    addChat('<img src="https://flagcdn.com/w20/'+ctry+'.png" class="chat-flag"> <span class="cn">'+botName+'</span> is typing…','typing',ctry);
-    setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+ctry+'.png" class="chat-flag"> <span class="cn">'+botName+'</span>: '+msg,'banter',ctry),900+R()*700);
+    addChat('<img src="https://flagcdn.com/w20/'+ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(botName)+'</span> is typing…','typing',ctry);
+    setTimeout(()=>addChat('<img src="https://flagcdn.com/w20/'+ctry+'.png" class="chat-flag"> <span class="cn">'+cwEsc(botName)+'</span>: '+msg,'banter',ctry),900+R()*700);
   },delay||0);}
 
 function fakeBotConversation(){
@@ -3008,15 +3009,56 @@ const FB_CFG={apiKey:'AIzaSyDH0EXaXAtS9qHDwMrq55xboPYvSPDonGo',authDomain:'count
   storageBucket:'countrywar-io.firebasestorage.app',messagingSenderId:'324800524152',
   appId:'1:324800524152:web:932ad05242134cf677228d'};
 const FB_DB=FB_CFG.databaseURL;
+/* Anonymous Auth (REST): token cached in memory+sessionStorage; uid = auth uid.
+   If Anonymous sign-in is not yet enabled in Firebase console, signUp fails and
+   we fall back to unauthenticated requests (works only while rules are open).
+   After rules are tightened, enabling Anonymous Auth in console is REQUIRED. */
+const FB_AUTH={uid:null,token:null,exp:0,refresh:null,promise:null,tried:false};
+try{const c=JSON.parse(sessionStorage.getItem('cw_fbauth')||'null');
+  if(c&&c.uid&&c.token&&c.exp>Date.now()+60000)Object.assign(FB_AUTH,c);}catch(e){}
+function fbAuthSave(){try{sessionStorage.setItem('cw_fbauth',JSON.stringify(
+  {uid:FB_AUTH.uid,token:FB_AUTH.token,exp:FB_AUTH.exp,refresh:FB_AUTH.refresh}));}catch(e){}}
+async function fbAuthCall(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error('auth '+(d&&d.error&&d.error.message||r.status));
+  return d;}
+async function fbEnsureAuth(force){
+  if(!force&&FB_AUTH.token&&FB_AUTH.exp>Date.now()+60000)return FB_AUTH;
+  if(FB_AUTH.promise)return FB_AUTH.promise;
+  FB_AUTH.promise=(async()=>{
+    try{
+      let d=null;
+      if(FB_AUTH.refresh&&!force||FB_AUTH.refresh&&force){
+        try{d=await fbAuthCall('https://securetoken.googleapis.com/v1/token?key='+FB_CFG.apiKey,
+          {grant_type:'refresh_token',refresh_token:FB_AUTH.refresh});
+          FB_AUTH.uid=d.user_id;FB_AUTH.token=d.id_token;FB_AUTH.refresh=d.refresh_token;
+          FB_AUTH.exp=Date.now()+(+d.expires_in||3600)*1000;}catch(e){d=null;FB_AUTH.refresh=null;}}
+      if(!d){
+        d=await fbAuthCall('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB_CFG.apiKey,
+          {returnSecureToken:true});
+        FB_AUTH.uid=d.localId;FB_AUTH.token=d.idToken;FB_AUTH.refresh=d.refreshToken;
+        FB_AUTH.exp=Date.now()+(+d.expiresIn||3600)*1000;}
+      fbAuthSave();return FB_AUTH;
+    }catch(e){console.warn('fb anon auth unavailable (enable Anonymous sign-in in Firebase console):',e.message);
+      FB_AUTH.token=null;FB_AUTH.uid=null;FB_AUTH.exp=0;return FB_AUTH;}
+    finally{FB_AUTH.promise=null;}})();
+  return FB_AUTH.promise;}
+const fbAuthQ=()=>FB_AUTH.token?('?auth='+encodeURIComponent(FB_AUTH.token)):'';
+
 const fbUid=()=>{try{const a=new Uint8Array(9);crypto.getRandomValues(a);return 'u'+[...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,14);}catch(e){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}};
-const fbUrl=path=>FB_DB+'/'+path+'.json';
+const fbUrl=path=>{if(!/^[A-Za-z0-9_\/-]+$/.test(path))throw new Error('bad fb path');return FB_DB+'/'+path+'.json'+fbAuthQ();};
 async function fbReq(method,path,data,keepalive){
-  let lastErr=null;
+  if(data!==undefined&&JSON.stringify(data).length>262144)throw new Error('message too large');
+  if(!keepalive)await fbEnsureAuth(false);
+  let lastErr=null,refreshed=false;
   for(let attempt=0;attempt<(keepalive?1:3);attempt++){
     try{
       const r=await fetch(fbUrl(path),{method,keepalive:!!keepalive,cache:'no-store',
         headers:data!==undefined?{'Content-Type':'application/json'}:undefined,
         body:data!==undefined?JSON.stringify(data):undefined});
+      if((r.status===401||r.status===403)&&FB_AUTH.refresh&&!refreshed&&!keepalive){
+        refreshed=true;await fbEnsureAuth(true);continue;}
       if(!r.ok)throw new Error('Firebase '+r.status);
       const t=await r.text();return t?JSON.parse(t):null;
     }catch(e){lastErr=e;if(attempt<2)await new Promise(res=>setTimeout(res,400*(attempt+1)));}}
@@ -3040,15 +3082,19 @@ function fbApply(mirror,path,data,isPatch){
   }else if(data===null)delete cur[last];else cur[last]=data;
   return mirror;}
 function fbListen(path,cb){
-  const es=new EventSource(fbUrl(path));let mirror=null,dead=false;
-  const on=(isPatch)=>ev=>{if(dead)return;try{const d=JSON.parse(ev.data);mirror=fbApply(mirror,d.path||'/',d.data,isPatch);cb(mirror);}catch(e){console.warn('fb sse',path,e);}};
+  let es=null,mirror=null,dead=false;
+  fbEnsureAuth(false).then(()=>{if(dead)return;es=new EventSource(fbUrl(path));h.es=es;wire();});
+  function wire(){
+  const on=(isPatch)=>ev=>{if(dead)return;try{if(ev.data&&ev.data.length>1048576)return;const d=JSON.parse(ev.data);mirror=fbApply(mirror,d.path||'/',d.data,isPatch);cb(mirror);}catch(e){console.warn('fb sse',path,e);}};
   es.addEventListener('put',on(false));es.addEventListener('patch',on(true));
   es.addEventListener('cancel',()=>console.warn('fb listen cancelled',path));
   es.onerror=()=>{}; /* EventSource auto-reconnects; initial put resyncs, dedupe sets guard replays */
-  const h={es,close(){dead=true;try{es.close();}catch(e){}}};
+  setTimeout(()=>{if(dead)return;try{es.close();}catch(e){}
+    fbEnsureAuth(true).then(()=>{if(dead)return;es=new EventSource(fbUrl(path));h.es=es;wire();});},50*60*1000);}
+  const h={es:null,close(){dead=true;try{if(es)es.close();}catch(e){}}};
   if(MP.fb)MP.fb.es.push(h);
   return h;}
-function fbNewCtx(key){return{key,uid:fbUid(),es:[],seen:new Set(),seq:0,lastStateSend:0,lastStateByPid:{},
+function fbNewCtx(key){return{key,uid:FB_AUTH.uid||fbUid(),es:[],seen:new Set(),seq:0,lastStateSend:0,lastStateByPid:{},
   uidByPid:{},pidByUid:{},rejected:new Set(),players:{},meta:null,joinedAt:Date.now(),hb:null,joinTo:null,
   bcastSeen:new WeakSet(),lastStartWrite:0,gotLobby:false};}
 const fbRoom=sub=>'rooms/'+MP.fb.key+(sub?'/'+sub:'');
@@ -3090,12 +3136,12 @@ function fbScanQueue(mirror,tag,handle,delPath){
     const q=mirror[uid];if(!q||typeof q!=='object')continue;
     for(const push of Object.keys(q).sort()){
       const id=tag+':'+uid+':'+push;if(MP.fb.seen.has(id))continue;MP.fb.seen.add(id);
-      const w=q[push];
+      const w=q[push];if(!w||typeof w!=='object'||!w.m||typeof w.m.t!=='string'||w.m.t.length>16)continue;
       if(w&&w.id){if(MP.fb.seen.has('mid:'+w.id)){if(delPath&&MP.fb)fbFire('DELETE',delPath(uid,push));continue;}MP.fb.seen.add('mid:'+w.id);}
       if(w&&w.m)handle(uid,w);
       if(delPath&&MP.fb)fbFire('DELETE',delPath(uid,push));}}}
 async function mpCreateFb(info){
-  MP.busy=true;mpMsg('Creating room…',true);
+  MP.busy=true;mpMsg('Creating room…',true);await fbEnsureAuth(false);
   try{
     let key=null;
     for(let i=0;i<8&&!key;i++){
@@ -3156,7 +3202,8 @@ async function mpCreateFb(info){
     mpMsg('Firebase room failed — trying direct connection…',true);
     mpCreatePeer(info);}}
 async function mpJoinFb(key,info){
-  MP.busy=true;mpMsg('Finding room '+key+'…',true);
+  if(!/^[A-Z0-9]{5}$/.test(key))return mpMsg('Bad room key');
+  MP.busy=true;mpMsg('Finding room '+key+'…',true);await fbEnsureAuth(false);
   let meta=null;
   try{meta=await fbReq('GET','rooms/'+key+'/meta');}catch(e){console.warn('fb join meta',e);}
   if(!meta||Date.now()-(meta.hostSeen||0)>30000){
@@ -3281,7 +3328,7 @@ function mpCreate(){
   mpCreateFb(info);}
 function mpJoin(){
   if(MP.busy||MP.mode)return;
-  const key=($('mpKey').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+  const key=($('mpKey').value||'').toUpperCase().replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g,'').slice(0,5);
   if(key.length!==5){mpMsg('Room key is 5 characters, e.g. K7P2X');return;}
   const info=mpInfo();if(!info)return;
   const wsu=mpWsUrl();
@@ -3302,7 +3349,8 @@ function mpWsStart(url,first){
 /* ── incoming messages ── */
 function mpFind(sid){return G&&G.players.find(p=>p.sid===sid);}
 function mpOnMsg(m){
-  if(!m||!m.t)return;
+  if(!m||typeof m.t!=='string'||m.t.length>16)return;
+  try{if(JSON.stringify(m).length>524288)return;}catch(e){return;}
   switch(m.t){
     case 'room':case 'lobby':
       MP.key=m.key;MP.me=m.you;MP.hostId=m.hostId;MP.gmode=m.mode;MP.roster=m.players;MP.state=m.state;
@@ -3348,7 +3396,7 @@ function mpBegin(m){
   G.grid.fill(0);mpApplySnap(m.grid);
   for(const p of m.players){
     const isMe=p.id===m.you,sp=m.spawns[p.id];
-    const pl=new Player({id:isMe?'me':'r'+p.id,sid:p.id,name:p.name,ctry:p.ctry,f:p.f,color:p.color,x:sp.x,y:sp.y,isMe,isRemote:!isMe,shape:MP_SHAPES[p.shape%8]});
+    const pl=new Player({id:isMe?'me':'r'+p.id,sid:p.id,name:cwCleanName(p.name)||'Player',ctry:/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us',f:String(p.f||'🏳').replace(/[<>&"'`]/g,'').slice(0,8),color:/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff',x:+sp.x||0,y:+sp.y||0,isMe,isRemote:!isMe,shape:MP_SHAPES[Math.abs(p.shape|0)%8]});
     pl.idx=p.idx;pl.tx=sp.x;pl.ty=sp.y;pl._ep=0;G.pidx=Math.max(G.pidx,p.idx);G.players.push(pl);
     if(isMe)G.me=pl;else{pl.alive=true;pl.spawnLock=0;pl.safeT=0;}}
   G.me.spawn();mpRecount();
@@ -3416,7 +3464,7 @@ function mpOver(m){
   const won=m.winner===MP.me;
   $('SW').querySelector('.wt').textContent=won?'VICTORY!':'ROUND OVER';
   $('wFl').textContent=m.f;$('wCt').textContent=won?'You conquered the arena!':m.name+' conquered the arena';
-  $('wPc').textContent=(m.board||[]).slice(0,4).map(b=>b.f+' '+b.name+' '+b.pct+'%').join('   ·   ');
+  $('wPc').textContent=(m.board||[]).slice(0,4).map(b=>b.f+' '+cwEsc(b.name)+' '+b.pct+'%').join('   ·   ');
   const btn=$('SW').querySelector('button');btn.textContent='↩ BACK TO LOBBY';btn.onclick=mpBackToLobby;
   $('SW').style.display='flex';
   if(won){CG.happy();tryAch('win','🏆','Conqueror','Win a match');FX.conf();SFX('lv');GS.coins+=400;GS.save();}}
@@ -3454,8 +3502,8 @@ function mpShowLobby(){
   $('mpLobCount').textContent=MP.roster.length+' / '+RoomCore.MAX_PLAYERS+' players';
   const list=$('mpLobList');list.innerHTML='';
   MP.roster.forEach(p=>{
-    const d=document.createElement('div');d.className='mp-pl';d.style.borderLeftColor=p.color;
-    const im=document.createElement('img');im.src='https://flagcdn.com/w40/'+p.ctry+'.png';im.onerror=()=>{im.style.display='none';};
+    const d=document.createElement('div');d.className='mp-pl';d.style.borderLeftColor=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';
+    const im=document.createElement('img');im.src='https://flagcdn.com/w40/'+(/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us')+'.png';im.onerror=()=>{im.style.display='none';};
     const nm=document.createElement('span');nm.textContent=p.name+(p.id===MP.me?' (you)':'');
     const tg=document.createElement('em');tg.textContent=p.id===MP.hostId?'HOST':'';
     d.append(im,nm,tg);list.appendChild(d);});
@@ -3547,7 +3595,7 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest('.lbh,#mmw'
 function drag(e){const{el}=D,s=S(el),r=el.getBoundingClientRect(),bl=r.left-s.x,bt=r.top-s.y;D.mv=Math.max(D.mv,Math.hypot(e.clientX-D.sx,e.clientY-D.sy));
 s.x=s.tx=Math.min(Math.max(D.ox+e.clientX-D.sx,4-bl),innerWidth-r.width-4-bl);s.y=s.ty=Math.min(Math.max(D.oy+e.clientY-D.sy,50-bt),innerHeight-r.height-4-bt);put(el)}
 addEventListener('pointerup',()=>{if(!D)return;const{el,ox,oy,mv}=D;D=null;document.querySelectorAll('.lbh,#mmw').forEach(h=>h.style.cursor='');to(el,{s:1});if(mv>8)toast('Panel moved',()=>to(el,{x:ox,y:oy}))},true);
-let T=null,tt=0;function toast(msg,undo){if(T)T.remove();clearTimeout(tt);const t=T=document.createElement('div');t.className='cw-toast';t.innerHTML='<span>'+msg+'</span><button type="button">Undo</button>';document.body.appendChild(t);const s=S(t);s.y=s.ty=70;put(t);to(t,{y:0});
+let T=null,tt=0;function toast(msg,undo){if(T)T.remove();clearTimeout(tt);const t=T=document.createElement('div');t.className='cw-toast';t.innerHTML='<span></span><button type="button">Undo</button>';t.firstChild.textContent=msg;document.body.appendChild(t);const s=S(t);s.y=s.ty=70;put(t);to(t,{y:0});
 const out=()=>{to(t,{y:90});setTimeout(()=>{t.remove();if(T===t)T=null},400)};t.querySelector('button').onclick=()=>{undo();out()};tt=setTimeout(out,4500)}
 })();
 </script>
@@ -3557,7 +3605,7 @@ const out=()=>{to(t,{y:90});setTimeout(()=>{t.remove();if(T===t)T=null},400)};t.
 const $=s=>document.querySelector(s),mk=(t,id)=>{const e=document.createElement(t);if(id)e.id=id;document.body.appendChild(e);return e};
 const feed=mk('div','cwFeed'),ban=mk('div','cwBan');
 const ST={g:null,streak:0,multi:0,t:0};
-function banner(t,sub,col){const e=document.createElement('div');e.className='cw-b';e.style.color=col;e.innerHTML=t+(sub?'<small>'+sub+'</small>':'');ban.innerHTML='';ban.appendChild(e);
+function banner(t,sub,col){const e=document.createElement('div');e.className='cw-b';e.style.color=col;e.textContent=t;if(sub){const sm=document.createElement('small');sm.textContent=sub;e.appendChild(sm);}ban.innerHTML='';ban.appendChild(e);
 e.animate([{transform:'scale(2.4)',opacity:0},{transform:'scale(1)',opacity:1,offset:.18},{transform:'scale(1)',opacity:1,offset:.8},{transform:'scale(.9) translateY(-14px)',opacity:0}],{duration:1900,easing:'cubic-bezier(.2,.9,.3,1)'}).onfinish=()=>e.remove()}
 function row(h,c){const r=document.createElement('div');r.className='cw-fr '+(c||'');r.innerHTML=h;feed.prepend(r);r.animate([{transform:'translateX(40px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'cubic-bezier(.3,1.3,.5,1)'});while(feed.children.length>5)feed.lastChild.remove();setTimeout(()=>{r.style.transition='opacity .4s';r.style.opacity=0;setTimeout(()=>r.remove(),420)},5500)}
 const esc=s=>String(s==null?'':s).replace(/[<>&]/g,'');
