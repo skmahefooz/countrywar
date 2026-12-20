@@ -51,8 +51,8 @@ button{cursor:pointer;border:none;font-family:var(--B)}
 .ld-logo b{color:var(--accent)}
 .ld-sub{font-family:var(--H);font-size:.9rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--txt2)}
 .flag-strip{width:100vw;overflow:hidden;padding:4px 0;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent);display:flex;flex-direction:column;gap:6px}
-.flag-track{display:flex;gap:10px;width:max-content;animation:fscroll 7s linear infinite}
-.flag-track.rev{animation:fscrollRev 9s linear infinite}
+.flag-track{display:flex;gap:10px;width:max-content;animation:fscroll 36s linear infinite}
+.flag-track.rev{display:none}
 .flag-track span{width:58px;height:40px;border-radius:7px;border:1px solid rgba(255,255,255,.18);flex-shrink:0;font-size:2rem;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);box-shadow:0 2px 10px rgba(0,0,0,.3)}
 @keyframes fscroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 @keyframes fscrollRev{0%{transform:translateX(-50%)}100%{transform:translateX(0)}}
@@ -63,12 +63,13 @@ button{cursor:pointer;border:none;font-family:var(--B)}
 /* MENU FLAG PARADE */
 .menu-flag-parade{width:100vw;overflow:hidden;padding:0;mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);display:flex;flex-direction:column;gap:5px;position:relative;z-index:3;margin-bottom:2px}
 .mfp-row{display:flex;gap:9px;width:max-content}
-.mfp-row.r1{animation:mfp1 6s linear infinite}
-.mfp-row.r2{animation:mfp2 7.5s linear infinite}
-.mfp-row.r3{animation:mfp1 5s linear infinite}
+.mfp-row.r1{animation:mfp1 42s linear infinite}
+.mfp-row.r2,.mfp-row.r3{display:none}
 .mfp-row span{width:52px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.16);flex-shrink:0;font-size:1.9rem;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.05);box-shadow:0 2px 12px rgba(0,0,0,.35)}
 @keyframes mfp1{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 @keyframes mfp2{0%{transform:translateX(-50%)}100%{transform:translateX(0)}}
+.menu-flag-parade:hover .mfp-row{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.mfp-row,.flag-track{animation:none}}
 .srch-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:8px;border:1px solid rgba(79,143,255,.3);background:rgba(79,143,255,.07);color:var(--accent);font-size:.78rem;font-weight:700;cursor:pointer;transition:.14s;margin-top:6px;width:100%}
 .srch-btn:hover{background:rgba(79,143,255,.16);border-color:rgba(79,143,255,.55);transform:translateX(2px)}
 .srch-btn span{flex:1}
@@ -939,7 +940,8 @@ const BOT_NAMES={
   id:['Budi','Siti','GarudaX','NusantaraKing','IndonesiaRaya','BataviaBoss','Agus','Dewi','Rizky','Nadia'],
   default:['rxhan','lunaqt','Hydra','VenomX','AkiraFPS','Ghostツ','Psycho','Shadow.exe','sleepyhead','CryBabyLOL','ProMax','999Ping','NekoRush','noobslayer','Frostyy','ChaosOP','Error404','ALONE','Tensei','Wolfie','Rizuuu','toxickid','WkeyPlayer','laggyboi','zShadow','UltraInstinct','ClutchGod','MrStealYoLand','landgrabber','finalboss','xXDestroyerXx','FearMe','TurboRush','bot.exe','fakepro','crackedkid','sweatyhands','AyaanYT','ShadowHunter','LunaFX','ColdSniper','HydraX','Wolf.exe','Maximus','Ghost_exe','ProGamer99','EliteX','SavageKing','Ninja404','GigaChad','TrollFace99','VoidWalker','IronWolf','ChaosX','DarkMatter','ZeroFear','NeonFox','revengemode','killfarmer','QuietElite','sneakyplay','RusherX','OverExtend','PanicMode','TerritoryKing','LandMaster','EasyClap','clutch.exe','brokenMouse','WiFiWarrior','getcooked','fearlocked','laststand','2ez4me','tunnelvision','revengehunter','stoleUrland','greedygang']
 };
-function getBotName(cid){return pick(BOT_NAMES[cid]||BOT_NAMES.default);}
+const _usedBotNames=new Set();
+function getBotName(cid){const pool=[...(BOT_NAMES[cid]||[]),...(BOT_NAMES.default||[])].filter(n=>/^[A-Za-z][A-Za-z0-9_]{2,14}$/.test(n));let free=pool.filter(n=>!_usedBotNames.has(n));if(!free.length){_usedBotNames.clear();free=pool;}const name=pick(free.length?free:['Nova','Atlas','Rex','Luna','Orion']);_usedBotNames.add(name);return name;}
 
 /* ── SPEECH MESSAGES — short, 5-6 words max ── */
 const SPEECH={
@@ -1920,10 +1922,10 @@ function humanDir(p,tx,ty){
   const dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy);
   if(l<14){p.bTarget=null;return;}
   // Smooth steering: lerp direction toward target, speed based on difficulty
-  const turnRate=p.diff==='elite'?0.22:p.diff==='hard'?0.18:p.diff==='medium'?0.14:0.1;
+  const turnRate=Math.min(.35,(p.diff==='elite'?2.6:p.diff==='hard'?2.1:p.diff==='medium'?1.7:1.25)*(dt||1/60));
   const wx=dx/l,wy=dy/l;
-  p.dir.x=lerp(p.dir.x,wx,turnRate)+((R()-.5)*(p.diff==='easy'?.04:.015));
-  p.dir.y=lerp(p.dir.y,wy,turnRate)+((R()-.5)*(p.diff==='easy'?.04:.015));
+  p.dir.x=lerp(p.dir.x,wx,turnRate)+((R()-.5)*(p.diff==='easy'?.012:.004));
+  p.dir.y=lerp(p.dir.y,wy,turnRate)+((R()-.5)*(p.diff==='easy'?.012:.004));
   const nl=Math.hypot(p.dir.x,p.dir.y)||1;
   p.dir.x/=nl;p.dir.y/=nl;}
 
@@ -1933,8 +1935,8 @@ function botAI(p,dt){
   // Panic mode — erratic movement when trail is too long
   if(p._panic>0){
     p._panic-=dt;
-    p.dir.x=lerp(p.dir.x,(R()-.5)*.9,.15);
-    p.dir.y=lerp(p.dir.y,(R()-.5)*.9,.15);
+    p.dir.x=lerp(p.dir.x,(R()-.5)*.9,Math.min(.2,3*(dt||1/60)));
+    p.dir.y=lerp(p.dir.y,(R()-.5)*.9,Math.min(.2,3*(dt||1/60)));
     const pl=Math.hypot(p.dir.x,p.dir.y)||1;p.dir.x/=pl;p.dir.y/=pl;
     // Panic chat
     if(p._panic>0&&R()<.001)addChat('<img src="https://flagcdn.com/w20/'+p.ctry+'.png" class="chat-flag"> <span class="cn">'+p.name+'</span>: '+pick(CHAT_PANIC),'banter',p.ctry);}
@@ -2939,8 +2941,8 @@ const MP={mode:null,inGame:false,key:null,me:null,hostId:null,gmode:'classic',st
 const MP_PREFIX='mahefoozcw-';
 /* Paste your free hosted server here (e.g. 'wss://countrywar-xxxx.onrender.com') — used when the Advanced box is empty. Leave '' to use PeerJS. */
 const MP_DEFAULT_WS='';
-const MP_PEER_OPTS={debug:0,config:{iceServers:[
-  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
+const MP_PEER_OPTS={debug:0,config:{iceCandidatePoolSize:4,iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun3.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}]}};
 const MP_SHAPES=['hex','tri','sq','diamond','star','shield','arrow','circle'];
 const mpEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mpClone=o=>JSON.parse(JSON.stringify(o));
@@ -3048,12 +3050,12 @@ function mpJoin(){
   peer.on('open',()=>{
     clearTimeout(to);
     const conn=peer.connect(MP_PREFIX+key.toLowerCase(),{reliable:true,serialization:'json'});
-    to=setTimeout(()=>fail('Could not connect to host — ask them to keep the tab open, then retry.'),15000);
+    to=setTimeout(()=>fail('Could not connect to host — ask them to keep the tab open, then retry.'),20000);
     conn.on('open',()=>{clearTimeout(to);done=true;MP.busy=false;MP.mode='guest';MP.peer=peer;MP.hostConn=conn;MP.key=key;
       conn.send({t:'join',...info});mpMsg('');});
     conn.on('data',m=>mpOnMsg(m));
     conn.on('close',()=>{if(MP.mode==='guest'){mpLeave('Host left the room.');}});
-    conn.on('error',()=>{});});}
+    conn.on('error',()=>{if(MP.mode==='guest')mpMsg('Connection interrupted — check internet and rejoin with the same key.');});peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});});}
 
 /* ── optional dedicated WebSocket server ── */
 function mpWsStart(url,first){
