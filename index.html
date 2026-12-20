@@ -1025,10 +1025,10 @@ const PERSONALITIES=['farmer','farmer','farmer','rusher','rusher','hunter','turt
 
 /* ── MAP THEMES ── */
 const MAP_THEMES={
-  cyber:{bg0:'#101318',bg1:'#0e1013',grid:'rgba(255,255,255,.035)',gridBright:'rgba(255,255,255,.07)',border:'#22c55e',borderGlow:'#22c55e',starCol:'#cbd5e1',particle:'#22c55e'},
-  lava:{bg0:'#121114',bg1:'#0e1013',grid:'rgba(255,255,255,.035)',gridBright:'rgba(255,255,255,.07)',border:'#f97316',borderGlow:'#f97316',starCol:'#cbd5e1',particle:'#f97316'},
-  frozen:{bg0:'#0f1418',bg1:'#0e1013',grid:'rgba(255,255,255,.035)',gridBright:'rgba(255,255,255,.07)',border:'#38bdf8',borderGlow:'#38bdf8',starCol:'#cbd5e1',particle:'#38bdf8'},
-  toxic:{bg0:'#0f1511',bg1:'#0e1013',grid:'rgba(255,255,255,.035)',gridBright:'rgba(255,255,255,.07)',border:'#a3e635',borderGlow:'#a3e635',starCol:'#cbd5e1',particle:'#a3e635'},
+  cyber:{bg0:'#1b2a4a',bg1:'#0f1b33',grid:'rgba(125,211,252,.14)',gridBright:'rgba(125,211,252,.28)',border:'#22c55e',borderGlow:'#22c55e',starCol:'#cbd5e1',particle:'#22c55e'},
+  lava:{bg0:'#3a1c14',bg1:'#200f0a',grid:'rgba(251,146,60,.16)',gridBright:'rgba(251,146,60,.3)',border:'#f97316',borderGlow:'#f97316',starCol:'#cbd5e1',particle:'#f97316'},
+  frozen:{bg0:'#14324a',bg1:'#0a1e30',grid:'rgba(165,243,252,.16)',gridBright:'rgba(165,243,252,.3)',border:'#38bdf8',borderGlow:'#38bdf8',starCol:'#cbd5e1',particle:'#38bdf8'},
+  toxic:{bg0:'#17351f',bg1:'#0b2012',grid:'rgba(163,230,53,.15)',gridBright:'rgba(163,230,53,.3)',border:'#a3e635',borderGlow:'#a3e635',starCol:'#cbd5e1',particle:'#a3e635'},
 };
 
 /* ── FLAG CACHE — store Image objects directly, no CORS canvas bake ── */
@@ -1693,8 +1693,8 @@ function spawnBot(nearMe){
   const _mr=getMapRadius()*.88,_cx=G.mapW/2,_cy=G.mapH/2;
   for(let a=0;a<100;a++){
     const ang=R()*Math.PI*2;
-    const tx=nearMe&&G.me?G.me.x+Math.cos(ang)*(380+R()*320):_cx+Math.cos(ang)*(.1+R()*.9)*_mr;
-    const ty=nearMe&&G.me?G.me.y+Math.sin(ang)*(300+R()*260):_cy+Math.sin(ang)*(.1+R()*.9)*_mr;
+    const tx=nearMe&&G.me?G.me.x+Math.cos(ang)*(300+R()*260):_cx+Math.cos(ang)*(.1+R()*.9)*_mr;
+    const ty=nearMe&&G.me?G.me.y+Math.sin(ang)*(240+R()*110):_cy+Math.sin(ang)*(.1+R()*.9)*_mr;
     if(Math.hypot(tx-_cx,ty-_cy)<_mr&&isSafeSpawn(tx,ty)){bx=tx;by=ty;break;}}
   const bot=new Player({id:'b'+G.pidx,name:getBotName(ct.id),ctry:ct.id,f:ct.f,color:ct.c,x:bx,y:by,isBot:true,diff,personality:pick(PERSONALITIES)});
   bot.idx=++G.pidx;G.players.push(bot);bot.spawn();}
@@ -1860,7 +1860,7 @@ function loop(ts){
   G._fps.push(1/dt);if(G._fps.length>60)G._fps.shift();
   $('bPa').style.display=G.mp?'none':'';
   if(G.frame%30===0){G.fps=~~(G._fps.reduce((a,b)=>a+b)/G._fps.length);const fl=$('fpsl');if(fl)fl.textContent=G.fps+' fps';}
-  update(dt);render();
+  try{update(dt);}catch(e){if(!G._updErr){G._updErr=1;console.error('update error',e);}}render();
   if(G.frame%24===0){updLB();updAreaHud();}
   if(G.frame%90===0&&!G.spectating&&!G.mp)chkWin();
   if(!G.mp&&G.frame%140===0&&G.players.filter(p=>p.isBot&&p.alive).length<MAX_BOTS-1)spawnBot();
@@ -1989,7 +1989,7 @@ const CHAT_STEAL=["who stole this??","bro seriously??","reported 🚨","that's M
 
 let _chatCooldown=0,_typingSet=new Set();
 
-function humanDir(p,tx,ty){
+function humanDir(p,tx,ty,dt){
   const dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy);
   if(l<14){p.bTarget=null;return;}
   // Smooth steering: lerp direction toward target, speed based on difficulty
@@ -2077,7 +2077,7 @@ function botAI(p,dt){
   // Always steer — if no target set a random nearby point so bot never freezes
   if(!p.bTarget){
     p.bTarget={x:clamp(p.x+(R()-.5)*300,100,G.mapW-100),y:clamp(p.y+(R()-.5)*300,100,G.mapH-100)};}
-  humanDir(p,p.bTarget.x,p.bTarget.y);}
+  humanDir(p,p.bTarget.x,p.bTarget.y,dt);}
 
 function chkCrates(){
   if(!G?.me?.alive||G.spectating)return;
@@ -2088,7 +2088,7 @@ function chkWin(){if(!G?.me?.alive||G.spectating)return;if(G.me.terr/PC()>=WIN_P
 /* ── RENDER ── */
 function render(){
   const ctx=G.ctx,W=G.cv.width,H=G.cv.height;
-  ctx.fillStyle='#0a0c14';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#16233f';ctx.fillRect(0,0,W,H);
   ctx.save();ctx.translate(W/2+(G.cam.sx||0),H/2+(G.cam.sy||0));ctx.scale(G.cam.s,G.cam.s);ctx.translate(-G.cam.x-W/2,-G.cam.y-H/2);
   drawBg(ctx);drawTerrFill(ctx);drawTerrBorders(ctx);drawTrails(ctx);drawMapPowers(ctx);drawCrates(ctx);drawMines(ctx);FX.draw(ctx);drawCapParts(ctx);drawPlayers(ctx);
   ctx.restore();if(!window.__LQ||G.frame%3===0)drawMM();FX.drawS(G.ctx);
@@ -2102,11 +2102,15 @@ function drawBg(ctx){
 
   /* ── SOLID BASE FILL (fast on mobile) ── */
   ctx.fillStyle=th.bg0;ctx.fillRect(0,0,mW,mH);
+  {const cs=CELL*5,vx=Math.max(0,~~((G.cam.x)/cs)*cs),vy=Math.max(0,~~((G.cam.y)/cs)*cs);
+   ctx.fillStyle='rgba(255,255,255,.045)';
+   for(let yy=vy;yy<vy+G.cv.height/G.cam.s+cs*2;yy+=cs)for(let xx=vx;xx<vx+G.cv.width/G.cam.s+cs*2;xx+=cs)
+     if(((xx/cs)+(yy/cs))%2===0)ctx.fillRect(xx,yy,cs,cs);}
 
   /* ── ATMOSPHERIC RADIAL (only on larger viewport, skipped on mobile) ── */
   if(!isMobile){
     const grad=ctx.createRadialGradient(mW/2,mH/2,mW*.08,mW/2,mH/2,mW*.7);
-    grad.addColorStop(0,th.bg0);grad.addColorStop(1,'#000000');
+    grad.addColorStop(0,th.bg0);grad.addColorStop(1,th.bg1);
     ctx.fillStyle=grad;ctx.globalAlpha=.72;ctx.fillRect(0,0,mW,mH);ctx.globalAlpha=1;}
 
   /* ── ATMOSPHERE PARTICLES (stars / embers / snow / spores) ── */
@@ -2164,14 +2168,14 @@ function drawBg(ctx){
   ctx.beginPath();
   ctx.rect(0,0,mW,mH);
   ctx.arc(mW/2,mH/2,mapR,0,Math.PI*2,false);
-  ctx.fillStyle='#000';
+  ctx.fillStyle='#0a1020';
   ctx.fill('evenodd');
   ctx.restore();
 
   // Inner edge vignette (circle gets darker at rim)
   if(!isMobile){
     const vgn=ctx.createRadialGradient(mW/2,mH/2,mapR*.72,mW/2,mH/2,mapR);
-    vgn.addColorStop(0,'transparent');vgn.addColorStop(1,'rgba(0,0,0,.6)');
+    vgn.addColorStop(0,'transparent');vgn.addColorStop(1,'rgba(0,0,0,.25)');
     ctx.fillStyle=vgn;ctx.beginPath();ctx.arc(mW/2,mH/2,mapR,0,Math.PI*2);ctx.fill();
   }
 
@@ -2234,7 +2238,7 @@ function drawTerrFill(ctx){
   for(const[ow,rects]of Object.entries(byOwner)){
     const info=pMap[ow];if(!info)continue;
     const{col,ctry,isLead,isMe}=info;
-    const pulse=isLead?.72+.14*Math.sin(now*2.8):isMe?.65+.06*Math.sin(now*3.4+parseInt(ow)):.52+.04*Math.sin(now*1.8+parseInt(ow)*.4);
+    const pulse=isLead?.9+.08*Math.sin(now*2.8):isMe?.85+.08*Math.sin(now*3.4+parseInt(ow)):.72+.06*Math.sin(now*1.8+parseInt(ow)*.4);
     ctx.fillStyle=hex2rgba(col,pulse);for(let i=0;i<rects.length;i+=2)ctx.fillRect(rects[i],rects[i+1],CELL,CELL);
     // Emoji flag texture — CORS-free, works on all devices including Android
     const pat=window.__LQ?null:getEmojiPat(info.emoji||ctry,ctx);
@@ -2378,14 +2382,16 @@ function drawP(ctx,p){
   // aura trail line passing behind character
   if(p._aura&&p._aura.length>1){ctx.save();ctx.translate(-p.x,-p.y);ctx.lineCap='round';ctx.lineJoin='round';
     for(let i=1;i<p._aura.length;i++){const a=p._aura[i-1],b=p._aura[i],f=i/p._aura.length;
-      ctx.strokeStyle=hex2rgba(p.color,.08+f*(p.boost>0?.5:.28));ctx.lineWidth=2+f*(p.boost>0?13:8);
+      ctx.strokeStyle=hex2rgba(p.color,.14+f*(p.boost>0?.65:.42));ctx.lineWidth=3+f*(p.boost>0?18:12);
       ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
     ctx.restore();}
   // boost speed lines
   if(p.boost>0){const a=Math.atan2(p.dir.y,p.dir.x);ctx.save();ctx.rotate(a);ctx.strokeStyle=hex2rgba(p.color,.75);ctx.lineWidth=2;ctx.lineCap='round';
-    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(-P_R-8,i*7);ctx.lineTo(-P_R-34-Math.abs(i)*-4,i*7);ctx.stroke();}ctx.restore();}
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(-P_R-8,i*7);ctx.lineTo(-P_R-40,i*7);ctx.stroke();}
+    const fl=26+Math.sin(G.now*40+p.idx)*8;ctx.fillStyle='rgba(251,146,60,.9)';ctx.beginPath();ctx.moveTo(-P_R-2,-9);ctx.lineTo(-P_R-fl,0);ctx.lineTo(-P_R-2,9);ctx.closePath();ctx.fill();
+    ctx.fillStyle='rgba(253,224,71,.95)';ctx.beginPath();ctx.moveTo(-P_R-2,-5);ctx.lineTo(-P_R-fl*.6,0);ctx.lineTo(-P_R-2,5);ctx.closePath();ctx.fill();ctx.restore();}
   // clean aura ring
-  ctx.strokeStyle=hex2rgba(p.color,p.isMe?.95:.65);ctx.lineWidth=p.isMe?3:2;ctx.beginPath();ctx.arc(0,bob,P_R+5+Math.sin(G.now*4+p.idx)*1.2,0,Math.PI*2);ctx.stroke();
+  ctx.shadowColor=p.color;ctx.shadowBlur=18;ctx.strokeStyle=hex2rgba(p.color,1);ctx.lineWidth=p.isMe?4:3;ctx.beginPath();ctx.arc(0,bob,P_R+5+Math.sin(G.now*4+p.idx)*1.2,0,Math.PI*2);ctx.stroke();
   // direction indicator
   {const a=Math.atan2(p.dir.y,p.dir.x);ctx.save();ctx.translate(Math.cos(a)*(P_R+11),bob+Math.sin(a)*(P_R+11));ctx.rotate(a);
    ctx.fillStyle='#fff';ctx.strokeStyle='#111827';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-4,-5);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
