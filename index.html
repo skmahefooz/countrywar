@@ -490,6 +490,52 @@ button,.cc,.mc,.tk{touch-action:manipulation}
 .cw-r button{padding:5px 11px;border-radius:7px;background:var(--accent);color:#fff;font-weight:800}.cw-r button:disabled{background:rgba(255,255,255,.08);color:var(--txt2)}
 .cw-r.ok{border-color:rgba(34,197,94,.5)}
 </style>
+<style>
+/* ===== HERO FRAME FIX: bigger moving countries, symmetric aligned title frame ===== */
+/* 100vw included the scrollbar, shifting the right side — use 100% so both edges align */
+#SM{overflow-x:hidden}
+.menu-flag-parade,.flag-strip{width:100%;max-width:100%;box-sizing:border-box}
+/* taller flag band = bigger background, slow single row kept (42s) */
+.menu-flag-parade{padding:14px 0;margin-bottom:0;flex:0 0 auto;
+  background:linear-gradient(180deg,rgba(79,143,255,.14),rgba(167,139,250,.07) 55%,rgba(10,12,20,0));
+  border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}
+.flag-strip{padding:12px 0}
+/* gap on the track broke the -50% loop alignment; margin on cells keeps it exact */
+.mfp-row,.flag-track{gap:0;align-items:center}
+.mfp-row-cell,.flag-track>div{width:88px!important;height:60px!important;margin-right:12px;border-radius:10px!important}
+.mfp-row-cell img,.flag-track>div img{display:block;width:100%;height:100%;object-fit:cover}
+/* centered, symmetric title frame — same border/padding left and right, no float drift */
+.m-hero{position:relative;z-index:2;flex:0 0 auto;box-sizing:border-box;
+  width:min(1180px,calc(100% - 36px));margin:12px auto 4px;padding:16px 24px 14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:linear-gradient(180deg,rgba(30,34,53,.92),rgba(18,21,36,.92));
+  border:1px solid rgba(255,255,255,.16);border-radius:18px;
+  box-shadow:0 14px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+.m-hero::before,.m-hero::after{content:'';position:absolute;top:14px;bottom:14px;width:4px;border-radius:4px;
+  background:linear-gradient(180deg,#4f8fff,#a78bfa,#2ec27e)}
+.m-hero::before{left:14px}
+.m-hero::after{right:14px}
+.m-hero .m-logo{font-size:clamp(2.7rem,7vw,4.7rem);line-height:1;text-align:center;white-space:nowrap;animation:none}
+.m-hero .m-by{display:flex;align-items:center;gap:12px;margin-top:6px;font-size:.85rem;letter-spacing:.22em}
+.m-hero .m-by::before,.m-hero .m-by::after{content:'';width:52px;height:1px;background:rgba(255,255,255,.28)}
+#SM .mw{margin:0 auto}
+@media(max-width:759px){
+  .m-hero{width:calc(100% - 20px);margin:10px auto 2px;padding:13px 20px 11px;border-radius:15px}
+  .m-hero::before{left:10px}.m-hero::after{right:10px}
+  .m-hero .m-logo{font-size:clamp(2.35rem,11.5vw,3.2rem)}
+  .m-hero .m-by{font-size:.74rem;gap:9px}
+  .m-hero .m-by::before,.m-hero .m-by::after{width:34px}
+  .menu-flag-parade{padding:11px 0}
+  .mfp-row-cell,.flag-track>div{width:66px!important;height:45px!important;margin-right:10px}
+}
+@media(min-width:760px) and (max-height:760px){
+  .menu-flag-parade{padding:9px 0}
+  .mfp-row-cell{width:68px!important;height:46px!important;margin-right:10px}
+  .m-hero{margin-top:8px;padding:10px 24px 9px}
+  .m-hero .m-logo{font-size:clamp(2.4rem,5vw,3.4rem)}
+  .m-hero .m-by{margin-top:3px}
+}
+</style>
 </head>
 <body>
 <canvas id="gc" style="position:fixed;inset:0"></canvas>
@@ -514,12 +560,12 @@ button,.cc,.mc,.tk{touch-action:manipulation}
     <div class="mfp-row r2" id="mfp2"></div>
     <div class="mfp-row r3" id="mfp3"></div>
   </div>
+  <div class="m-hero">
+    <div class="m-logo">COUNTRY<b>WAR</b><span style="font-size:.38em;color:var(--txt2)">.io</span></div>
+    <div class="m-by">by Mahefooz</div>
+  </div>
   <div class="mw">
     <div class="mcol c1">
-    <div>
-      <div class="m-logo">COUNTRY<b>WAR</b><span style="font-size:.38em;color:var(--txt2)">.io</span></div>
-      <div class="m-by">by Mahefooz</div>
-    </div>
     <div class="pill"><span class="gdot"></span><span id="livN">1,247</span> warriors online</div>
     <div class="card">
       <div class="ch">⌨ Your Name</div>
@@ -2455,7 +2501,7 @@ function menuBG(){
   const cv=$('mbgc');if(!cv)return;cv.width=innerWidth;cv.height=innerHeight;
   const ctx=cv.getContext('2d');
   const flags=CTRY.map(c=>c.f),fp=[],pts=[];
-  for(let i=0;i<28;i++)fp.push({x:R()*cv.width,y:cv.height+R()*140,vx:(R()-.5)*.25,vy:-(0.16+R()*.36),sz:11+R()*19,al:.06+R()*.16,flag:flags[i%flags.length]});
+  for(let i=0;i<36;i++)fp.push({x:R()*cv.width,y:cv.height+R()*140,vx:(R()-.5)*.25,vy:-(0.16+R()*.36),sz:28+R()*36,al:.10+R()*.18,flag:flags[i%flags.length]});
   for(let i=0;i<50;i++){const a=R()*6.28;pts.push({x:R()*cv.width,y:R()*cv.height,vx:Math.cos(a)*.32,vy:Math.sin(a)*.32,rv:.25+R()*1.1,c:['#3b82f6','#ef4444','#f5b800','#8b5cf6','#22c55e','#fb923c'][i%6],al:.03+R()*.12});}
   let on=true;_stopMenuBG=()=>{on=false;_stopMenuBG=null;};
   (function fr(){if(!on)return;ctx.fillStyle='rgba(10,12,20,.05)';ctx.fillRect(0,0,cv.width,cv.height);fp.forEach(f=>{f.x+=f.vx;f.y+=f.vy;if(f.y<-40){f.y=cv.height+22;f.x=R()*cv.width;}ctx.save();ctx.globalAlpha=f.al;ctx.font=f.sz+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(f.flag,f.x,f.y);ctx.restore();});pts.forEach(p=>{p.x=(p.x+p.vx+cv.width)%cv.width;p.y=(p.y+p.vy+cv.height)%cv.height;ctx.globalAlpha=p.al+.02*Math.sin(Date.now()*.0008+p.x*.01);ctx.fillStyle=p.c;ctx.shadowColor=p.c;ctx.shadowBlur=2;ctx.beginPath();ctx.arc(p.x,p.y,p.rv,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;ctx.shadowBlur=0;requestAnimationFrame(fr);})();}
