@@ -559,13 +559,27 @@ body{background:#0e1013}.cw-logo{width:54px;height:54px;display:block;margin:0 a
 .uname-msg{min-height:1.2em;margin-top:6px;font-size:.76rem;font-weight:600;color:#9aa3af}.uname-msg.ok{color:#4ade80}.uname-msg.taken{color:#fbbf24}
 #SW{background:#0e1013}.ld-bar{background:#22c55e;box-shadow:none;animation:none}
 </style>
+<style id="cw-premium">
+:root{--ink:#07090d;--surf:#10141c;--rim:#232b38;--accent:#2ee06f;--gold:#f5c542}
+body{background:radial-gradient(900px 500px at 50% -10%,#16263a 0,#07090d 55%)}
+#SM{background:linear-gradient(180deg,rgba(10,18,30,.88),rgba(7,9,13,.96))}
+.menu-flag-parade{background:linear-gradient(90deg,#0b1220,#111c2e,#0b1220);border-block:1px solid #2a3a52;padding:12px 0}
+.menu-flag-parade.bottom{margin-top:auto}
+.m-hero{background:linear-gradient(180deg,#131c2b,#0d1320);border:1px solid #2a3a52;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.cw-logo{width:72px;height:72px;filter:drop-shadow(0 8px 20px rgba(46,224,111,.35))}
+.m-logo{color:#fff}.m-logo b{color:#2ee06f;-webkit-text-fill-color:#2ee06f}
+.card{background:linear-gradient(180deg,#121926,#0e141f);border:1px solid #243146;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.play-btn{background:linear-gradient(180deg,#3df07e,#1fbf5a);color:#04150a;font-weight:900;box-shadow:0 12px 30px rgba(46,224,111,.3)}
+.shop-btn{background:linear-gradient(180deg,#2a2110,#171208);border:1px solid #8a6d1f;color:#f5c542;font-weight:800}
+.shop-bal,.hc{color:#f5c542;font-weight:800}
+</style>
 </head>
 <body>
 <canvas id="gc" style="position:fixed;inset:0"></canvas>
 
 <!-- LOADER -->
 <div class="scr" id="SL">
-  <div class="ld-l"><svg class="cw-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 54 12v20c0 14-9 23-22 28C19 55 10 46 10 32V12Z" fill="#111827" stroke="#f5f7fa" stroke-width="3"/><circle cx="32" cy="30" r="13" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M19 30h26M32 17c5 5 5 21 0 26-5-5-5-21 0-26Z" fill="none" stroke="#f5f7fa" stroke-width="2"/></svg><div class="ld-logo">COUNTRY<b>WAR</b><span style="font-size:.38em;color:var(--txt2);font-weight:400">.io</span></div>
+  <div class="ld-l"><svg class="cw-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 54 12v20c0 14-9 23-22 28C19 55 10 46 10 32V12Z" fill="#0d2b1a" stroke="#2ee06f" stroke-width="3"/><circle cx="32" cy="30" r="13" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M19 30h26M32 17c5 5 5 21 0 26-5-5-5-21 0-26Z" fill="none" stroke="#f5f7fa" stroke-width="2"/></svg><div class="ld-logo">COUNTRY<b>WAR</b><span style="font-size:.38em;color:var(--txt2);font-weight:400">.io</span></div>
   <div class="ld-sub">Global Territory Domination</div></div>
   <div class="ld-r">
   <div class="flag-strip"><div class="flag-track" id="ftrack"></div><div class="flag-track rev" id="ftrack2"></div></div>
@@ -583,7 +597,7 @@ body{background:#0e1013}.cw-logo{width:54px;height:54px;display:block;margin:0 a
     <div class="mfp-row r2" id="mfp2"></div>
     <div class="mfp-row r3" id="mfp3"></div>
   </div>
-  <div class="m-hero"><svg class="cw-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 54 12v20c0 14-9 23-22 28C19 55 10 46 10 32V12Z" fill="#111827" stroke="#f5f7fa" stroke-width="3"/><circle cx="32" cy="30" r="13" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M19 30h26M32 17c5 5 5 21 0 26-5-5-5-21 0-26Z" fill="none" stroke="#f5f7fa" stroke-width="2"/></svg>
+  <div class="m-hero"><svg class="cw-logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 54 12v20c0 14-9 23-22 28C19 55 10 46 10 32V12Z" fill="#0d2b1a" stroke="#2ee06f" stroke-width="3"/><circle cx="32" cy="30" r="13" fill="none" stroke="#22c55e" stroke-width="3"/><path d="M19 30h26M32 17c5 5 5 21 0 26-5-5-5-21 0-26Z" fill="none" stroke="#f5f7fa" stroke-width="2"/></svg>
     <div class="m-logo">COUNTRY<b>WAR</b><span style="font-size:.38em;color:var(--txt2)">.io</span></div>
     
   </div>
@@ -620,6 +634,7 @@ body{background:#0e1013}.cw-logo{width:54px;height:54px;display:block;margin:0 a
     <div class="foot">CountryWar.io</div>
     </div>
   </div>
+  <div class="menu-flag-parade bottom" id="mfparadeB"><div class="mfp-row r1" id="mfpB1"></div></div>
 </div>
 
 <!-- HUD -->
@@ -2588,7 +2603,7 @@ function menuBG(){
 
 /* ── UI BUILDERS ── */
 function buildMenuFlagParade(){
-  const rows=[[$('mfp1'),0],[$('mfp2'),10],[$('mfp3'),20]];
+  const rows=[[$('mfp1'),0],[$('mfp2'),10],[$('mfp3'),20],[$('mfpB1'),5]];
   rows.forEach(([el,offset])=>{
     if(!el)return;el.innerHTML='';
     const all=[...CTRY,...CTRY,...CTRY,...CTRY];
