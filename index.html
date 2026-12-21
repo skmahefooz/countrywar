@@ -1062,7 +1062,7 @@ function getFC(cid){return _fcanv[cid]||null;}
 /* ── SAVE STATE ── */
 const GS={
   coins:200,gems:10,level:1,xp:0,xpN:800,kills:0,played:0,crates:0,owned:['hex'],shape:'hex',inv:{shield:0,speed:0,xp:0},ownedAura:['none'],aura:'none',ownedAvatar:['flag'],avatar:'flag',ownedTrail:['classic'],trailFx:'classic',
-  cid:'us',cf:'🇺🇸',name:'',mode:'classic',tid:0,ach:{},lastDay:0,
+  cid:'in',cf:'🇮🇳',name:'',mode:'classic',tid:0,ach:{},lastDay:0,
   load(){try{Object.assign(this,JSON.parse(localStorage.cw_v5||'{}'));}catch(e){}},
   save(){try{localStorage.cw_v5=JSON.stringify({
     coins:this.coins,gems:this.gems,level:this.level,xp:this.xp,xpN:this.xpN,
@@ -2472,7 +2472,7 @@ function drawP(ctx,p){
   }else{ctx.font=~~(P_R*.98)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.f,0,bob+1);}
   {const av=p.isMe?GS.avatar:p.avatar;const avIt=(typeof SHOP!=='undefined')&&SHOP.avatars.find(x=>x.id===av);if(avIt&&av!=='flag'){ctx.font=~~(P_R*1.05)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(avIt.i,0,bob+1);}}
   ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(-P_R*.34,bob-P_R*.42,P_R*.32,P_R*.17,-.6,0,Math.PI*2);ctx.fill();
-  const _rank=[...G.players].filter(q=>q.alive).sort((a,b)=>b.terr-a.terr).indexOf(p)+1;const _label=(_rank?'#'+_rank+' ':'')+p.name;const ny=bob-P_R-17;ctx.font='700 11px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const nw=Math.min(ctx.measureText(_label).width,104)+11;
+  if(G._rankFrame!==G.frame){G._rankFrame=G.frame;G._ranks=new Map([...G.players].filter(q=>q.alive).sort((a,b)=>b.terr-a.terr).map((q,i)=>[q,i+1]));}const _rank=G._ranks.get(p)||0;const _label=(_rank?'#'+_rank+' ':'')+p.name;const ny=bob-P_R-17;ctx.font='700 11px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const nw=Math.min(ctx.measureText(_label).width,104)+11;
   ctx.fillStyle='#fff';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-nw/2,ny-7.5,nw,15,7.5);else ctx.rect(-nw/2,ny-7.5,nw,15);ctx.fill();
   ctx.strokeStyle='#1b1f3a';ctx.lineWidth=1.8;ctx.stroke();ctx.fillStyle='#1b1f3a';ctx.shadowBlur=0;ctx.fillText(_label,0,ny+.5,104);
   if(isL){ctx.font='10px serif';ctx.fillText('👑',0,ny-13);}
@@ -2580,7 +2580,7 @@ function updTerr(p){
   const lead=G?getLeader():null;
   const acl=$('acLeader');if(acl)acl.textContent=lead&&!lead.isMe?lead.f+' '+pctOf(lead.terr).toFixed(1)+'%':'You 👑';
 }
-function updLB(){if(!G)return;const el=$('lbR');if(!el)return;const s=G.players.filter(p=>p.alive).sort((a,b)=>b.terr-a.terr).slice(0,8);el.innerHTML='';s.forEach((p,i)=>{const pct=pctOf(p.terr).toFixed(1);const e=document.createElement('div');e.className='lbr'+((p.isMe&&!G.spectating)?' me':'');e.style.borderLeftColor=p.color;const rk='#'+(i+1);const _ct=/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us',_col=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';const flagEl=`<img src="https://flagcdn.com/w20/${_ct}.png" style="width:18px;height:13px;border-radius:2px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'">`;e.innerHTML=`<span style="font-size:.74rem;text-align:center">${rk}</span>${flagEl}<span style="font-size:.72rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${(p.isMe&&!G.spectating)?'var(--txt)':'var(--txt2)'}">${cwEsc(p.name)}</span><span style="font-family:var(--H);font-size:.74rem;color:${_col}">${pct}%</span>`;el.appendChild(e);});}
+function updLB(){if(!G)return;const el=$('lbR');if(!el)return;const s=G.players.filter(p=>p.alive).sort((a,b)=>b.terr-a.terr).slice(0,8);el.innerHTML='';s.forEach((p,i)=>{const pct=pctOf(p.terr).toFixed(1);const e=document.createElement('div');e.className='lbr'+((p.isMe&&!G.spectating)?' me':'');e.style.borderLeftColor=p.color;const rk='#'+(i+1);const _ct=/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'in',_col=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';const flagEl=`<img src="https://flagcdn.com/w20/${_ct}.png" style="width:18px;height:13px;border-radius:2px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'">`;e.innerHTML=`<span style="font-size:.74rem;text-align:center">${rk}</span>${flagEl}<span style="font-size:.72rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${(p.isMe&&!G.spectating)?'var(--txt)':'var(--txt2)'}">${cwEsc(p.name)}</span><span style="font-family:var(--H);font-size:.74rem;color:${_col}">${pct}%</span>`;el.appendChild(e);});}
 
 /* ── MENU BG ── */
 function menuBG(){
@@ -2773,7 +2773,7 @@ window.addEventListener('DOMContentLoaded',()=>{
          .replace(/\s+/g, ' ').trim();
     return Array.from(s).slice(0, 16).join('') || 'Player';
   };
-  const cleanCtry = s => (/^[a-z]{2}$/.test(String(s)) ? String(s) : 'us');
+  const cleanCtry = s => (/^[a-z]{2}$/.test(String(s)) ? String(s) : 'in');
   const cleanColor = s => (/^#[0-9a-fA-F]{6}$/.test(String(s)) ? String(s) : '#4f8fff');
   const cleanFlag = s => String(s || '🏳').replace(/[<>&"'`]/g, '').slice(0, 8);
 
@@ -3559,7 +3559,7 @@ function mpBegin(m){
   G.grid.fill(0);mpApplySnap(m.grid);
   for(const p of m.players){
     const isMe=p.id===m.you,sp=m.spawns[p.id];
-    const pl=new Player({id:isMe?'me':'r'+p.id,sid:p.id,name:cwCleanName(p.name)||'Player',ctry:/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us',f:String(p.f||'🏳').replace(/[<>&"'`]/g,'').slice(0,8),color:/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff',x:+sp.x||0,y:+sp.y||0,isMe,isRemote:!isMe,shape:MP_SHAPES[Math.abs(p.shape|0)%8],avatar:['flag','crown','robot','ninja','rocket','dragon'][Math.abs(p.avatar|0)%6]});
+    const pl=new Player({id:isMe?'me':'r'+p.id,sid:p.id,name:cwCleanName(p.name)||'Player',ctry:/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'in',f:String(p.f||'🏳').replace(/[<>&"'`]/g,'').slice(0,8),color:/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff',x:+sp.x||0,y:+sp.y||0,isMe,isRemote:!isMe,shape:MP_SHAPES[Math.abs(p.shape|0)%8],avatar:['flag','crown','robot','ninja','rocket','dragon'][Math.abs(p.avatar|0)%6]});
     pl.idx=p.idx;pl.tx=sp.x;pl.ty=sp.y;pl._ep=0;G.pidx=Math.max(G.pidx,p.idx);G.players.push(pl);
     if(isMe)G.me=pl;else{pl.alive=true;pl.spawnLock=0;pl.safeT=0;}}
   G.me.spawn();mpRecount();
@@ -3666,7 +3666,7 @@ function mpShowLobby(){
   const list=$('mpLobList');list.innerHTML='';
   MP.roster.forEach(p=>{
     const d=document.createElement('div');d.className='mp-pl';d.style.borderLeftColor=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';
-    const im=document.createElement('img');im.src='https://flagcdn.com/w40/'+(/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us')+'.png';im.onerror=()=>{im.style.display='none';};
+    const im=document.createElement('img');im.src='https://flagcdn.com/w40/'+(/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'in')+'.png';im.onerror=()=>{im.style.display='none';};
     const nm=document.createElement('span');nm.textContent=p.name+(p.id===MP.me?' (you)':'');
     const tg=document.createElement('em');tg.textContent=p.id===MP.hostId?'HOST':'';
     d.append(im,nm,tg);list.appendChild(d);});
@@ -3805,6 +3805,26 @@ function open(){draw();pnl.style.display='flex';pnl.firstChild.animate([{transfo
 chip.onclick=open;
 pnl.addEventListener('click',e=>{if(e.target===pnl||e.target.id==='cwX'){pnl.style.display='none';return}const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw();return}const c=e.target.closest('[data-c]');if(c&&!c.disabled){const lv=+c.dataset.c,t=TIERS.find(x=>x[0]===lv),s=ld();if(GS.level>=lv&&!s.pass[lv]){s.pass[lv]=1;sv(s);pay(t[1],t[2]);draw();badge()}}});
 setInterval(()=>{const h=$('#hud'),inG=h&&h.style.display==='block';chip.style.display=inG?'none':'block';feed.style.display=inG?'flex':'none';if(!inG)badge()},500);
+})();
+</script>
+
+<script>
+/* CW dopamine ethical: real combo, near-miss, pity surprise, next-goal. No paid lootbox, no fake numbers. */
+(()=>{const chip=document.createElement('div');chip.id='cwCombo';chip.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:340;display:none;padding:7px 14px;border-radius:99px;background:rgba(10,14,24,.88);border:1px solid #f5b800;color:#fff;font:800 14px Inter,sans-serif;pointer-events:none;box-shadow:0 0 22px rgba(245,184,0,.45)';document.body.appendChild(chip);
+let combo=0,last=0,bonusGuard=false,nearCd=0;
+function show(t){chip.textContent=t;chip.style.display='block';chip.animate([{transform:'translateX(-50%) scale(1.25)'},{transform:'translateX(-50%) scale(1)'}],{duration:220,easing:'cubic-bezier(.3,1.6,.5,1)'});clearTimeout(chip._t);chip._t=setTimeout(()=>chip.style.display='none',2600)}
+function bump(kind){const now=performance.now();combo=(now-last<6000)?combo+1:1;last=now;
+ if(combo>=2)show('🔥 COMBO x'+combo+' · keep going!');
+ if(combo>0&&combo%5===0&&!bonusGuard){bonusGuard=true;const coins=15+Math.floor(Math.random()*26);GS.coins+=coins;GS.save();try{updHUD()}catch(e){}show('🎁 Surprise bonus +'+coins+' coins · combo x'+combo);try{SFX('crate')}catch(e){}setTimeout(()=>bonusGuard=false,500)}
+ return combo}
+try{const ox=GS.xpUp;GS.xpUp=function(n){const r=ox.apply(this,arguments);try{if(!bonusGuard&&n>=40&&G&&G.running&&G.me&&G.me.alive)bump('xp')}catch(e){}return r}}catch(e){}
+/* Near miss: real close enemy while your trail is exposed */
+setInterval(()=>{try{if(!G||!G.running||G.paused||G.spectating||!G.me||!G.me.alive||!G.me.trail||G.me.trail.length<4)return;const now=performance.now();if(now<nearCd)return;
+ let best=1e9,who=null;for(const q of G.players){if(q===G.me||!q.alive)continue;const d=Math.hypot(q.x-G.me.x,q.y-G.me.y);if(d<best){best=d;who=q}}
+ if(best>70&&best<150){nearCd=now+9000;bump('near');show('😱 CLOSE CALL! '+(who?who.name:'Enemy')+' almost cut you · +10 XP');GS.xpUp(10);try{FX.shake(2,.1)}catch(e){}}}catch(e){}},300);
+/* Next-goal progression chip on menu */
+const goal=document.createElement('div');goal.style.cssText='position:fixed;right:14px;bottom:54px;z-index:335;padding:8px 12px;border-radius:12px;background:rgba(13,19,32,.92);border:1px solid #2a3a52;color:#e8eaf2;font:700 12px Inter,sans-serif;pointer-events:none';document.body.appendChild(goal);
+setInterval(()=>{try{const hud=document.getElementById('hud'),inG=hud&&hud.style.display==='block';goal.style.display=inG?'none':'block';if(!inG)goal.textContent='🎯 Next: Lv '+(GS.level+1)+' · '+GS.xp+'/'+GS.xpN+' XP · 📋 daily missions bottom-left'}catch(e){}},700);
 })();
 </script>
 </body>
