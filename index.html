@@ -182,7 +182,7 @@ button{cursor:pointer;border:none;font-family:var(--B)}
 .spec-btn.secondary{background:rgba(255,255,255,.06);color:var(--txt);border:1px solid var(--rim)}
 .spec-btn.secondary:hover{background:rgba(255,255,255,.1)}
 /* Death overlay (transparent — game keeps running behind) */
-#death-overlay{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:198;display:none;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:22px 32px;background:rgba(10,12,20,.88);backdrop-filter:blur(18px);border:1px solid rgba(255,82,82,.18);border-radius:16px;min-width:300px;max-width:90vw}
+#death-overlay{pointer-events:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:198;display:none;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:22px 32px;background:rgba(10,12,20,.88);backdrop-filter:blur(18px);border:1px solid rgba(255,82,82,.18);border-radius:16px;min-width:300px;max-width:90vw}
 .do-title{font-family:var(--H);font-size:clamp(2rem,6vw,3.8rem);font-weight:900;color:var(--red)}
 .do-sub{font-size:.82rem;color:var(--txt2);margin-top:-4px}
 .do-stats{display:flex;gap:2.2rem;margin:6px 0}
@@ -201,7 +201,7 @@ button{cursor:pointer;border:none;font-family:var(--B)}
 .jb{width:104px;height:104px;border-radius:50%;border:2px solid rgba(255,255,255,.14);background:rgba(6,8,18,.62);backdrop-filter:blur(4px)}
 .jt{width:36px;height:36px;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(79,143,255,.78);box-shadow:0 0 14px rgba(79,143,255,.45)}
 @media(max-width:680px){
-  .lbp{display:none!important}
+  .lbp{display:block!important;width:150px;top:46px;right:6px;padding:5px 6px}.lbr{font-size:.66rem}
   #joy{display:block}
   .kfd{left:8px!important}
   .hst{left:8px!important}
@@ -566,7 +566,7 @@ body{background:radial-gradient(900px 500px at 50% -10%,#16263a 0,#07090d 55%)}
 .menu-flag-parade{background:linear-gradient(90deg,#0b1220,#111c2e,#0b1220);border-block:1px solid #2a3a52;padding:12px 0}
 .menu-flag-parade.bottom{margin-top:auto}
 .m-hero{background:linear-gradient(180deg,#131c2b,#0d1320);border:1px solid #2a3a52;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-.cw-logo{width:72px;height:72px;filter:drop-shadow(0 8px 20px rgba(46,224,111,.35))}
+.cw-logo{width:72px;height:72px;filter:drop-shadow(0 0 18px rgba(46,224,111,.85)) drop-shadow(0 0 42px rgba(59,130,246,.55))}
 .m-logo{color:#fff}.m-logo b{color:#2ee06f;-webkit-text-fill-color:#2ee06f}
 .card{background:linear-gradient(180deg,#121926,#0e141f);border:1px solid #243146;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
 .play-btn{background:linear-gradient(180deg,#3df07e,#1fbf5a);color:#04150a;font-weight:900;box-shadow:0 12px 30px rgba(46,224,111,.3)}
@@ -699,7 +699,7 @@ body{background:radial-gradient(900px 500px at 50% -10%,#16263a 0,#07090d 55%)}
     <div class="do-stat"><span id="do-score">0</span><small>Score</small></div>
     <div class="do-stat"><span id="do-rank">—</span><small>Rank</small></div>
   </div>
-  <div class="do-msg" id="do-msg"></div>
+  <div class="do-msg" id="do-msg"></div><div style="font-weight:800;color:#2ee06f">Press SPACE to play again</div>
 </div>
 
 <!-- SPECTATE BAR — bottom bar while watching -->
@@ -709,7 +709,7 @@ body{background:radial-gradient(900px 500px at 50% -10%,#16263a 0,#07090d 55%)}
   <div class="spec-btns">
     <button class="spec-btn secondary" id="btnSpecNext">Next ›</button>
     <button class="spec-btn secondary" id="btnSpecMenu">🏠 Main Menu</button>
-    <button class="spec-btn primary" id="btnSpecPlay">▶ Play Again</button>
+    <button class="spec-btn primary" id="btnSpecPlay">▶ Play Again (Space)</button>
   </div>
 </div>
 
@@ -1518,7 +1518,7 @@ function enterSpectate(deadPlayer,killer){
   $('do-terr').textContent=pct+'%';
   $('do-kills').textContent=deadPlayer.kills;
   $('do-score').textContent=deadPlayer.score.toLocaleString();
-  const alive=G.players.filter(q=>q.alive).sort((a,b)=>b.terr-a.terr);
+  const alive=[...G.players].sort((a,b)=>b.terr-a.terr);
   const rk=alive.findIndex(q=>q.id===deadPlayer.id)+1;
   $('do-rank').textContent=rk>0?'#'+rk:'—';
   $('do-sub').textContent=killer?`Eliminated by ${killer.f} ${killer.name}`:'You went out solo 😤';
@@ -1685,7 +1685,7 @@ function isSafeSpawn(bx,by){
     const g=ci(cx+dc,cy+dr);
     if(g>=0&&G.grid[g]>0){const owner=G.players.find(p=>p.idx===G.grid[g]);if(owner?.isMe)return false;}}
   // Stay far from all alive players
-  if(G.players.some(p=>p.alive&&dist(p.x,p.y,bx,by)<230))return false;
+  if(G.players.some(p=>p.alive&&dist(p.x,p.y,bx,by)<(p.isMe?650:320)))return false;
   // Stay inside survival zone if active
   if(G.mode.survival&&G.zone.r>0){if(dist(bx,by,G.zone.x,G.zone.y)>G.zone.r*.9)return false;}
   return true;}
@@ -1698,11 +1698,15 @@ function spawnBot(nearMe){
   const diff=pick(diffPool),ct=pick(CTRY);
   let bx=G.mapW/2,by=G.mapH/2;
   const _mr=getMapRadius()*.88,_cx=G.mapW/2,_cy=G.mapH/2;
-  for(let a=0;a<100;a++){
-    const ang=R()*Math.PI*2;
-    const tx=nearMe&&G.me?G.me.x+Math.cos(ang)*(300+R()*260):_cx+Math.cos(ang)*(.1+R()*.9)*_mr;
-    const ty=nearMe&&G.me?G.me.y+Math.sin(ang)*(240+R()*110):_cy+Math.sin(ang)*(.1+R()*.9)*_mr;
-    if(Math.hypot(tx-_cx,ty-_cy)<_mr&&isSafeSpawn(tx,ty)){bx=tx;by=ty;break;}}
+  let bestD=-1;
+  for(let a=0;a<140;a++){
+    const ang=R()*Math.PI*2,rad=nearMe?720+R()*320:(.35+R()*.6)*_mr;
+    const tx=nearMe&&G.me?G.me.x+Math.cos(ang)*rad:_cx+Math.cos(ang)*rad;
+    const ty=nearMe&&G.me?G.me.y+Math.sin(ang)*rad:_cy+Math.sin(ang)*rad;
+    if(Math.hypot(tx-_cx,ty-_cy)>=_mr)continue;
+    const d=G.me?dist(G.me.x,G.me.y,tx,ty):9999;
+    if(d>bestD){bestD=d;bx=tx;by=ty;}
+    if(isSafeSpawn(tx,ty)){bx=tx;by=ty;break;}}
   const bot=new Player({id:'b'+G.pidx,name:getBotName(ct.id)+' [BOT]',ctry:ct.id,f:ct.f,color:ct.c,x:bx,y:by,isBot:true,diff,personality:pick(PERSONALITIES)});
   bot.idx=++G.pidx;G.players.push(bot);bot.spawn();}
 
@@ -1714,9 +1718,12 @@ function respBot(bot){
   else if(R()<.08)bot._revengeTgt=null;
   let bx=G.mapW/2,by=G.mapH/2;
   const _mr=getMapRadius()*.88,_cx=G.mapW/2,_cy=G.mapH/2;
-  for(let a=0;a<80;a++){
-    const ang=R()*Math.PI*2,rad=(.1+R()*.9)*_mr;
+  let bestD=-1;
+  for(let a=0;a<120;a++){
+    const ang=R()*Math.PI*2,rad=(.35+R()*.6)*_mr;
     const tx=_cx+Math.cos(ang)*rad,ty=_cy+Math.sin(ang)*rad;
+    const d=G.me?dist(G.me.x,G.me.y,tx,ty):9999;
+    if(d>bestD){bestD=d;bx=tx;by=ty;}
     if(isSafeSpawn(tx,ty)){bx=tx;by=ty;break;}}
   bot.x=bx;bot.y=by;bot.trail=[];bot.terr=0;bot.kills=0;bot.score=0;bot._panic=0;bot._hesitate=0;
   for(let i=0;i<TOTAL;i++)if(G.grid[i]===bot.idx)G.grid[i]=0;
@@ -1829,6 +1836,7 @@ function bindInput(){
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
     if(G)G.keys[e.code]=true;
     if(e.repeat)return;
+    if(e.code==='Space'&&G?.spectating){e.preventDefault();playAgainDirect();return;}
     if(e.code==='KeyQ'&&G?.me?.alive&&!G.spectating)usePower(0);
     if(e.code==='KeyE'&&G?.me?.alive&&!G.spectating)usePower(1);
     if(e.code==='KeyR'&&G?.me?.alive&&!G.spectating)usePower(2);
@@ -1849,6 +1857,11 @@ function bindInput(){
     document.addEventListener('touchmove',e=>{for(const t of e.touches)if(t.identifier===jId){jmv(t.clientX,t.clientY);break;}},{passive:true});
     const jend=e=>{for(const t of e.changedTouches)if(t.identifier===jId){jId=null;jthumb.style.transform='translate(-50%,-50%)';break;}};
     document.addEventListener('touchend',jend);document.addEventListener('touchcancel',jend);}}
+function playAgainDirect(){
+  if(!G||!G.spectating)return false;
+  if(G.mp){mpRespawnReq();return true;}
+  exitSpectate();$('hud').style.display='block';$('mbar').style.display='flex';
+  initGame();startGame();updHUD();if(!RAF)RAF=requestAnimationFrame(loop);return true;}
 function getKeyDir(){if(!G)return{x:0,y:0};let dx=0,dy=0;if(G.keys.ArrowLeft||G.keys.KeyA)dx--;if(G.keys.ArrowRight||G.keys.KeyD)dx++;if(G.keys.ArrowUp||G.keys.KeyW)dy--;if(G.keys.ArrowDown||G.keys.KeyS)dy++;const l=Math.hypot(dx,dy);return l>.1?{x:dx/l,y:dy/l}:{x:0,y:0};}
 
 /* ── GAME LOOP ── */
@@ -2459,9 +2472,9 @@ function drawP(ctx,p){
   }else{ctx.font=~~(P_R*.98)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.f,0,bob+1);}
   {const av=p.isMe?GS.avatar:p.avatar;const avIt=(typeof SHOP!=='undefined')&&SHOP.avatars.find(x=>x.id===av);if(avIt&&av!=='flag'){ctx.font=~~(P_R*1.05)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(avIt.i,0,bob+1);}}
   ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(-P_R*.34,bob-P_R*.42,P_R*.32,P_R*.17,-.6,0,Math.PI*2);ctx.fill();
-  const ny=bob-P_R-17;ctx.font='700 11px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const nw=Math.min(ctx.measureText(p.name).width,86)+11;
+  const _rank=[...G.players].filter(q=>q.alive).sort((a,b)=>b.terr-a.terr).indexOf(p)+1;const _label=(_rank?'#'+_rank+' ':'')+p.name;const ny=bob-P_R-17;ctx.font='700 11px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const nw=Math.min(ctx.measureText(_label).width,104)+11;
   ctx.fillStyle='#fff';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-nw/2,ny-7.5,nw,15,7.5);else ctx.rect(-nw/2,ny-7.5,nw,15);ctx.fill();
-  ctx.strokeStyle='#1b1f3a';ctx.lineWidth=1.8;ctx.stroke();ctx.fillStyle='#1b1f3a';ctx.shadowBlur=0;ctx.fillText(p.name,0,ny+.5,86);
+  ctx.strokeStyle='#1b1f3a';ctx.lineWidth=1.8;ctx.stroke();ctx.fillStyle='#1b1f3a';ctx.shadowBlur=0;ctx.fillText(_label,0,ny+.5,104);
   if(isL){ctx.font='10px serif';ctx.fillText('👑',0,ny-13);}
   // Show active powers on skin
   let iconX=P_R+2;
@@ -2567,7 +2580,7 @@ function updTerr(p){
   const lead=G?getLeader():null;
   const acl=$('acLeader');if(acl)acl.textContent=lead&&!lead.isMe?lead.f+' '+pctOf(lead.terr).toFixed(1)+'%':'You 👑';
 }
-function updLB(){if(!G)return;const el=$('lbR');if(!el)return;const s=G.players.filter(p=>p.alive).sort((a,b)=>b.terr-a.terr).slice(0,8);el.innerHTML='';s.forEach((p,i)=>{const pct=pctOf(p.terr).toFixed(1);const e=document.createElement('div');e.className='lbr'+((p.isMe&&!G.spectating)?' me':'');e.style.borderLeftColor=p.color;const rk=['👑','🥈','🥉','4','5','6','7','8'][i];const _ct=/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us',_col=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';const flagEl=`<img src="https://flagcdn.com/w20/${_ct}.png" style="width:18px;height:13px;border-radius:2px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'">`;e.innerHTML=`<span style="font-size:.74rem;text-align:center">${rk}</span>${flagEl}<span style="font-size:.72rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${(p.isMe&&!G.spectating)?'var(--txt)':'var(--txt2)'}">${cwEsc(p.name)}</span><span style="font-family:var(--H);font-size:.74rem;color:${_col}">${pct}%</span>`;el.appendChild(e);});}
+function updLB(){if(!G)return;const el=$('lbR');if(!el)return;const s=G.players.filter(p=>p.alive).sort((a,b)=>b.terr-a.terr).slice(0,8);el.innerHTML='';s.forEach((p,i)=>{const pct=pctOf(p.terr).toFixed(1);const e=document.createElement('div');e.className='lbr'+((p.isMe&&!G.spectating)?' me':'');e.style.borderLeftColor=p.color;const rk='#'+(i+1);const _ct=/^[a-z]{2}$/.test(p.ctry||'')?p.ctry:'us',_col=/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#4f8fff';const flagEl=`<img src="https://flagcdn.com/w20/${_ct}.png" style="width:18px;height:13px;border-radius:2px;object-fit:cover;flex-shrink:0" onerror="this.style.visibility='hidden'">`;e.innerHTML=`<span style="font-size:.74rem;text-align:center">${rk}</span>${flagEl}<span style="font-size:.72rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${(p.isMe&&!G.spectating)?'var(--txt)':'var(--txt2)'}">${cwEsc(p.name)}</span><span style="font-family:var(--H);font-size:.74rem;color:${_col}">${pct}%</span>`;el.appendChild(e);});}
 
 /* ── MENU BG ── */
 function menuBG(){
@@ -2707,13 +2720,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(!RAF)RAF=requestAnimationFrame(loop);});
 
   // PLAY AGAIN from spectate bar
-  $('btnSpecPlay').addEventListener('click',()=>{
-    if(G&&G.mp){mpRespawnReq();return;}
-    CG.ad(()=>{
-      exitSpectate();
-      $('hud').style.display='none';$('mbar').style.display='none';if($('chatbox'))$('chatbox').style.display='none';
-      $('SM').classList.remove('off');MUS.stop();if(G)G.running=false;
-      buildCG();buildModes();buildTracks();buildMenuFlagParade();updSearchLabel();menuBG();});});
+  $('btnSpecPlay').addEventListener('click',()=>playAgainDirect());
 
   // Next spectate target
   $('btnSpecNext').addEventListener('click',()=>specNext());
