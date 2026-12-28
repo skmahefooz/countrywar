@@ -454,7 +454,7 @@ body:has(#mpChat[style*="block"]) #chatbox{bottom:94px}
 @media(max-width:680px){.hst,.kfd{left:8px!important}}
 /* CrazyGames guidelines: crisp rendering, 800x450 safe, min text */
 canvas{image-rendering:auto}small,.tip,.ld-tip{font-size:max(11px,1em)}@media(max-width:900px){button{max-width:92vw}.hud,#hud{max-width:100vw;overflow:hidden}}
-#cgHint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;background:rgba(5,15,30,.88);color:#e0f2fe;border:1px solid #38bdf8;border-radius:999px;padding:10px 18px;font:600 14px system-ui;pointer-events:none;transition:opacity .6s}</style>
+#cgHint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9998;background:rgba(5,15,30,.88);color:#e0f2fe;border:1px solid #38bdf8;border-radius:999px;padding:10px 18px;font:600 14px system-ui;pointer-events:none;transition:opacity .6s}html,body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}input{user-select:text}</style>
 <style>
 /* ===== CW perf + motion ===== */
 .htop,.lbp,#mbar,#spec-bar,.chat-msg,.jb{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
@@ -1065,11 +1065,11 @@ function getFC(cid){return _fcanv[cid]||null;}
 const GS={
   coins:200,gems:10,level:1,xp:0,xpN:800,kills:0,played:0,crates:0,owned:['hex'],shape:'hex',inv:{shield:0,speed:0,xp:0},ownedAura:['none'],aura:'none',ownedAvatar:['flag'],avatar:'flag',ownedTrail:['classic'],trailFx:'classic',
   cid:'in',cf:'🇮🇳',name:'',mode:'classic',tid:0,ach:{},lastDay:0,
-  load(){try{Object.assign(this,JSON.parse(localStorage.cw_v5||'{}'));}catch(e){}},
-  save(){try{localStorage.cw_v5=JSON.stringify({
+  load(){try{const d=window.CrazyGames?.SDK?.data;Object.assign(this,JSON.parse((d?d.getItem('cw_v5'):localStorage.cw_v5)||'{}'));}catch(e){}},
+  save(){try{const _v=JSON.stringify({
     coins:this.coins,gems:this.gems,level:this.level,xp:this.xp,xpN:this.xpN,
     kills:this.kills,played:this.played,crates:this.crates,cid:this.cid,cf:this.cf,
-    name:this.name,mode:this.mode,tid:this.tid,ach:this.ach,lastDay:this.lastDay,owned:this.owned,shape:this.shape,inv:this.inv,ownedAura:this.ownedAura,aura:this.aura,ownedAvatar:this.ownedAvatar,avatar:this.avatar,ownedTrail:this.ownedTrail,trailFx:this.trailFx});}catch(e){}},
+    name:this.name,mode:this.mode,tid:this.tid,ach:this.ach,lastDay:this.lastDay,owned:this.owned,shape:this.shape,inv:this.inv,ownedAura:this.ownedAura,aura:this.aura,ownedAvatar:this.ownedAvatar,avatar:this.avatar,ownedTrail:this.ownedTrail,trailFx:this.trailFx});const d=window.CrazyGames?.SDK?.data;if(d)d.setItem('cw_v5',_v);else localStorage.cw_v5=_v;}catch(e){}},
   xpUp(n){
     this.xp+=n;let lv=false;
     while(this.xp>=this.xpN){this.xp-=this.xpN;this.level++;this.xpN=~~(this.xpN*1.3);this.gems+=3;lv=true;}
@@ -3829,5 +3829,5 @@ const goal=document.createElement('div');goal.style.cssText='position:fixed;righ
 setInterval(()=>{try{const hud=document.getElementById('hud'),inG=hud&&hud.style.display==='block';goal.style.display=inG?'none':'block';if(!inG)goal.textContent='🎯 Next: Lv '+(GS.level+1)+' · '+GS.xp+'/'+GS.xpN+' XP · 📋 daily missions bottom-left'}catch(e){}},700);
 })();
 </script>
-<div id="cgHint">Move with WASD / touch · Claim land · Cut rivals' trails to win</div><script>setTimeout(()=>{const h=document.getElementById("cgHint");if(h){h.style.opacity="0";setTimeout(()=>h.remove(),700)}},6000)</script></body>
+<div id="cgHint">Move with WASD / touch · Claim land · Cut rivals' trails to win</div><script>setTimeout(()=>{const h=document.getElementById("cgHint");if(h){h.style.opacity="0";setTimeout(()=>h.remove(),700)}},6000)</script><script>document.addEventListener('contextmenu',e=>e.preventDefault());</script></body>
 </html>
