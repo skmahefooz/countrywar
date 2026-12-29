@@ -956,7 +956,7 @@ function showEnemySpawnNotif(msg){
 /* ── CONSTANTS ── */
 const CELL=20,COLS=200,ROWS=200,TOTAL=COLS*ROWS;
 const MAP_W=COLS*CELL,MAP_H=ROWS*CELL;
-const P_R=17,TRAIL_W=5,BASE_SPD=190,MAX_BOTS=16,WIN_PCT=.34;
+const P_R=17,TRAIL_W=5,BASE_SPD=190,MAX_BOTS=20,WIN_PCT=.34;
 
 /* ── COUNTRIES ── */
 const CTRY=[
@@ -1907,7 +1907,7 @@ function loop(ts){
   try{update(dt);}catch(e){if(!G._updErr){G._updErr=1;console.error('update error',e);}}render();
   if(G.frame%24===0){updLB();updAreaHud();}
   if(G.frame%90===0&&!G.spectating&&!G.mp)chkWin();
-  if(!G.mp&&G.frame%140===0&&G.players.filter(p=>p.isBot&&p.alive).length<MAX_BOTS-1)spawnBot();
+  if(!G.mp&&G.frame%70===0&&G.players.filter(p=>p.isBot&&p.alive).length<MAX_BOTS-1)spawnBot();
   if(!G.mp&&G.frame%200===0&&G.crates.length<12)spawnCrate();
   if(!G.mp&&G.frame%280===0){if(!G.mapPowers)G.mapPowers=[];if(G.mapPowers.length<5)spawnMapPower();}
   // Survival zone shrink
@@ -3829,5 +3829,5 @@ const goal=document.createElement('div');goal.style.cssText='position:fixed;righ
 setInterval(()=>{try{const hud=document.getElementById('hud'),inG=hud&&hud.style.display==='block';goal.style.display=inG?'none':'block';if(!inG)goal.textContent='🎯 Next: Lv '+(GS.level+1)+' · '+GS.xp+'/'+GS.xpN+' XP · 📋 daily missions bottom-left'}catch(e){}},700);
 })();
 </script>
-<div id="cgHint">Move with WASD / touch · Claim land · Cut rivals' trails to win</div><script>setTimeout(()=>{const h=document.getElementById("cgHint");if(h){h.style.opacity="0";setTimeout(()=>h.remove(),700)}},6000)</script><script>document.addEventListener('contextmenu',e=>e.preventDefault());</script></body>
+<div id="cgHint">Move with WASD / touch · Claim land · Cut rivals' trails to win</div><script>setTimeout(()=>{const h=document.getElementById("cgHint");if(h){h.style.opacity="0";setTimeout(()=>h.remove(),700)}},6000)</script><script>document.addEventListener('contextmenu',e=>e.preventDefault());</script><script>try{const n=localStorage.cw_nm;if(n){const i=document.getElementById('nIn');if(i&&!i.value)i.value=n;const b=document.getElementById('btnPlay');if(b)b.textContent='▶ QUICK PLAY';}}catch(e){}</script></body>
 </html>
